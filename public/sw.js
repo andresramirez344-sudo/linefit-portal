@@ -1,10 +1,9 @@
 // Service worker de Linefit: permite abrir la app sin conexión y cargarla más rápido.
 // Cambia VERSION en cada publicación para que los teléfonos descarguen la nueva versión.
-const VERSION = "linefit-v1";
+const VERSION = "linefit-v2";
 
 const SHELL = [
   "./",
-  "index.html",
   "manifest.webmanifest",
   "css/styles.css",
   "js/main.js",
@@ -63,6 +62,6 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request, { ignoreSearch: true }).then((hit) => hit || caches.match("index.html"))),
+      .catch(() => caches.match(request, { ignoreSearch: true }).then((hit) => hit || caches.match("./"))),
   );
 });
