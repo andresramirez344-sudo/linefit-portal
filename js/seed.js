@@ -1,0 +1,102 @@
+// Datos de ejemplo del modo demostración. No se usan con Supabase.
+import { dateISO, daysAgoISO } from "./util.js";
+
+const DAY = 86400000;
+const month = (y, m) => new Date(y, m - 1, 5, 12).getTime();
+
+export function demoData() {
+  const today = dateISO();
+  const now = Date.now();
+  const routine = (id, name, category, sessions) => ({
+    id,
+    name,
+    category,
+    days: sessions.length,
+    sessions,
+    exercises: sessions[0].exercises,
+    createdAt: month(2026, 1),
+  });
+  return {
+    trainers: [
+      { id: "t1", name: "Andrés Ramírez", email: "andres@linefit.cl", specialty: "Preparación física", isAdmin: true },
+      { id: "t2", name: "Paula Méndez", email: "paula@linefit.cl", specialty: "Entrenamiento personal" },
+      { id: "t3", name: "Nicolás Soto", email: "nicolas@linefit.cl", specialty: "Fuerza e hipertrofia" },
+    ],
+    members: [
+      { id: "m1", name: "Camila Rojas", email: "camila@linefit.cl", active: true, routineId: "r1", trainerId: "t1", createdAt: month(2026, 3) },
+      { id: "m2", name: "Diego Castillo", email: "diego@linefit.cl", active: true, routineId: "r2", trainerId: "t2", createdAt: month(2026, 1) },
+      { id: "m3", name: "Matías Fuentes", email: "matias@linefit.cl", active: true, routineId: "r3", trainerId: "t3", createdAt: month(2026, 4) },
+      { id: "m4", name: "Valentina Soto", email: "valentina@linefit.cl", active: true, routineId: "r1", trainerId: "t1", createdAt: month(2026, 5) },
+      { id: "m5", name: "Joaquín Pérez", email: "joaquin@linefit.cl", active: true, routineId: "r2", trainerId: "t2", createdAt: month(2026, 6) },
+    ],
+    routines: [
+      routine("r1", "Full body inicial · 3 días", "Principiante", [
+        { name: "Día 1 · Cuerpo completo", exercises: ["Prensa", "Press de pecho en máquina", "Jalón al pecho", "Curl femoral sentado", "Plancha frontal"] },
+        { name: "Día 2 · Cuerpo completo", exercises: ["Sentadilla goblet", "Press inclinado con mancuernas", "Remo sentado", "Peso muerto rumano con mancuernas", "Pallof press"] },
+        { name: "Día 3 · Cuerpo completo", exercises: ["Extensión de rodilla", "Press de hombros en máquina", "Jalón al pecho agarre estrecho", "Hip thrust", "Dead bug"] },
+      ]),
+      routine("r2", "Full body práctico · 2 días", "General", [
+        { name: "Día 1 · Cuerpo completo", exercises: ["Prensa", "Press inclinado en máquina", "Remo sentado", "Curl femoral sentado", "Elevación lateral"] },
+        { name: "Día 2 · Cuerpo completo", exercises: ["Peso muerto rumano con mancuernas", "Jalón al pecho", "Press de pecho en máquina", "Extensión de cuádriceps", "Plancha frontal"] },
+      ]),
+      routine("r3", "Torso / Pierna · 4 días", "Intermedio", [
+        { name: "Día 1 · Torso A", exercises: ["Press banca con barra", "Remo en máquina", "Press inclinado con mancuernas", "Jalón al pecho", "Elevación lateral"] },
+        { name: "Día 2 · Pierna A", exercises: ["Prensa", "Peso muerto rumano", "Extensión de rodilla", "Curl femoral sentado", "Gemelos en máquina"] },
+        { name: "Día 3 · Torso B", exercises: ["Jalón al pecho", "Press de hombros en máquina", "Remo sentado", "Cruce de poleas", "Curl de bíceps"] },
+        { name: "Día 4 · Pierna B", exercises: ["Sentadilla goblet", "Hip thrust", "Curl femoral sentado", "Extensión de cuádriceps", "Gemelos en máquina"] },
+      ]),
+    ],
+    appointments: [
+      { id: "a1", memberId: "m1", title: "Evaluación inicial", date: today, time: "16:00", place: "Sala 2" },
+      { id: "a2", memberId: "m4", title: "Entrenamiento personal", date: today, time: "17:30", place: "Zona fuerza" },
+      { id: "a3", memberId: "m2", title: "Seguimiento mensual", date: today, time: "19:00", place: "Sala 1" },
+    ],
+    sessions: [
+      {
+        id: "s1", memberId: "m1", routineName: "Full body inicial · 3 días", dayName: "Día 1 · Cuerpo completo", date: daysAgoISO(3), duration: 45, completed: 3, total: 5, notes: "",
+        exercises: [{ name: "Prensa", done: true, sets: [{ kg: 80, reps: 12, rpe: 7 }, { kg: 85, reps: 10, rpe: 8 }, { kg: 85, reps: 9, rpe: 9 }] }],
+        createdAt: now - 3 * DAY,
+      },
+      {
+        id: "s2", memberId: "m1", routineName: "Full body inicial · 3 días", dayName: "Día 2 · Cuerpo completo", date: daysAgoISO(1), duration: 48, completed: 4, total: 5, notes: "",
+        exercises: [{ name: "Sentadilla goblet", done: true, sets: [{ kg: 16, reps: 12, rpe: 7 }, { kg: 18, reps: 10, rpe: 8 }, { kg: 18, reps: 10, rpe: 8 }] }],
+        createdAt: now - 1 * DAY,
+      },
+      {
+        id: "s3", memberId: "m2", routineName: "Full body práctico · 2 días", dayName: "Día 1 · Cuerpo completo", date: daysAgoISO(2), duration: 50, completed: 5, total: 5, notes: "",
+        exercises: [{ name: "Prensa", done: true, sets: [{ kg: 120, reps: 10, rpe: 8 }, { kg: 120, reps: 9, rpe: 8 }, { kg: 120, reps: 8, rpe: 9 }] }],
+        createdAt: now - 2 * DAY,
+      },
+    ],
+    evaluations: [
+      { id: "e1", memberId: "m1", date: "2026-10-01", weight: 66.0, fat: 19.7, muscle: 26.1, visceral: 8, waist: 80, note: "" },
+      { id: "e2", memberId: "m1", date: "2026-12-01", weight: 64.1, fat: 17.2, muscle: 26.5, visceral: 7, waist: 76, note: "" },
+      { id: "e3", memberId: "m2", date: "2026-11-15", weight: 84.1, fat: 25.8, muscle: 34.2, visceral: 8, waist: 91, note: "" },
+      { id: "e4", memberId: "m3", date: "2026-11-25", weight: 79.6, fat: 24.8, muscle: 31.9, visceral: 6, waist: 88, note: "" },
+    ],
+    posts: [
+      {
+        id: "p1", authorName: "Camila Rojas", authorRole: "Socio Linefit", memberId: "m1",
+        text: "¡Entrenamiento completado! 💪 Full body 3 días, Día 1. Cada vez con más energía. 🔥",
+        attachments: [], likes: 42, likedByMe: false,
+        comments: [{ id: "c1", authorName: "Diego Castillo", text: "¡Vamos con todo! 💪", createdAt: now - 20 * 3600000 }],
+        createdAt: now - DAY,
+      },
+    ],
+    broadcasts: [
+      {
+        id: "b1", title: "Horario de fiestas",
+        message: "El 24 y el 31 de diciembre el gimnasio abrirá de 8:00 a 14:00. ¡Felices fiestas!",
+        authorName: "Equipo Linefit", createdAt: now - 2 * DAY,
+      },
+    ],
+    broadcastReads: [],
+    coinTx: [
+      { id: "x1", memberId: "m1", kind: "bonus", label: "Bienvenida a Linefit", amount: 300, date: daysAgoISO(30), createdAt: now - 30 * DAY },
+      { id: "x2", memberId: "m1", kind: "session", label: "Entrenamiento guardado", amount: 20, date: daysAgoISO(1), createdAt: now - DAY },
+      { id: "x3", memberId: "m2", kind: "bonus", label: "Bienvenida a Linefit", amount: 300, date: daysAgoISO(30), createdAt: now - 30 * DAY },
+    ],
+  };
+}
+
+export const DEMO_DEFAULTS = { role: "trainer", trainerId: "t1", memberId: "m1" };

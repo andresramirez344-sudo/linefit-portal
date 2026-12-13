@@ -1,0 +1,304 @@
+// Rutinas: plantillas del entrenador y vista guiada "Mi rutina" del socio.
+import { $, esc, uid, plural, toast } from "../util.js";
+import { state, save, saveMany, remove } from "../store.js";
+import {
+  isMember,
+  currentMember,
+  memberById,
+  routineById,
+  routineDays,
+  exerciseCount,
+  lastSetsFor,
+  visibleMembers,
+} from "../data.js";
+import { actions, registerView, rerender, go } from "../app.js";
+import { openModal, field, invalid } from "../modal.js";
+import { startTrainingFor } from "./training.js";
+
+// Día de la rutina que el socio está viendo.
+let memberDay = 0;
+let memberDayRoutine = null;
+const restTimers = new Set();
+
+function renderTrainerGrid() {
+  $("routine-title").textContent = "Rutinas";
+  $("routine-description").textContent = "Usa plantillas, ajusta los ejercicios y asígnalas a tus socios.";
+  $("member-routine-view").classList.add("hidden");
+  const q = ($("routine-search").value || "").trim().toLowerCase();
+  const filter = $("routine-category-filter");
+  const categories = [...new Set(state.routines.map((r) => r.category).filter(Boolean))].sort();
+  const prev = filter.value;
+  filter.innerHTML =
+    '<option value="all">Todas las categorías</option>' +
+    categories.map((c) => '<option value="' + esc(c) + '">' + esc(c) + "</option>").join("");
+  filter.value = categories.includes(prev) ? prev : "all";
+  const list = state.routines.filter((r) => {
+    const text = (r.name + " " + r.category + " " + routineDays(r).flatMap((d) => d.exercises).join(" ")).toLowerCase();
+    return text.includes(q) && (filter.value === "all" || filter.value === r.category);
+  });
+  if (!state.routines.length) {
+    $("routine-grid").innerHTML =
+      '<div class="card empty-card"><b>Aún no hay rutinas</b><p>Crea tu primera plantilla con “Crear rutina”.</p></div>';
+    return;
+  }
+  $("routine-grid").innerHTML = list.length
+    ? list
+        .map((r, i) => {
+          const days = routineDays(r);
+          const assigned = state.members.filter((m) => m.routineId === r.id).length;
+          return (
+            '<div class="card routine"><div class="routinebanner ' + (i % 2 === 0 ? "redbg" : "") + '"><h3>' + esc(r.name) +
+            '</h3><span aria-hidden="true">↗</span></div><div class="routinebody"><p>' + esc(r.category || "General") + " · " +
+            plural(days.length, "día", "días") + " por semana · " + plural(exerciseCount(r), "ejercicio", "ejercicios") +
+            " · " + plural(assigned, "socio", "socios") + '</p><div class="template-label">' + esc(days[0]?.name || "Día 1") +
+            '</div><div class="routine-preview">' +
+            (days[0]?.exercises || [])
+              .slice(0, 4)
+              .map((x, j) => "<div><span>" + (j + 1) + "</span><b>" + esc(x) + "</b><small>3×8–12</small></div>")
+              .join("") +
+            '</div><div class="row"><span class="pill">' + esc(r.category || "General") + '</span><div>' +
+            '<button class="link" data-act="routine-assign" data-id="' + esc(r.id) + '">Asignar</button>' +
+            '<button class="link" data-act="routine-edit" data-id="' + esc(r.id) + '">Editar</button>' +
+            '<button class="link danger" data-act="routine-delete" data-id="' + esc(r.id) + '">Eliminar</button>' +
+            "</div></div></div></div>"
+          );
+        })
+        .join("")
+    : '<div class="card empty-card"><p>No hay rutinas que coincidan con el filtro.</p></div>';
+}
+
+function renderMemberRoutine() {
+  for (const t of restTimers) clearInterval(t);
+  restTimers.clear();
+  $("routine-title").textContent = "Mi rutina";
+  $("routine-description").textContent = "Tu planificación asignada por tu entrenador.";
+  const holder = $("member-routine-view");
+  holder.classList.remove("hidden");
+  const m = currentMember();
+  const r = m && routineById(m.routineId);
+  if (!r) {
+    holder.innerHTML =
+      '<div class="member-no-routine"><span aria-hidden="true">▤</span><h2>Aún no tienes una rutina asignada</h2><p>Cuando tu entrenador te asigne un plan, aquí verás tus sesiones y ejercicios.</p></div>';
+    return;
+  }
+  if (memberDayRoutine !== r.id) {
+    memberDayRoutine = r.id;
+    memberDay = 0;
+  }
+  const days = routineDays(r);
+  if (memberDay >= days.length) memberDay = 0;
+  const day = days[memberDay];
+  const title = day.name.replace(/^Día \d+ · /i, "") || day.name;
+  holder.innerHTML =
+    '<div class="member-workout-hero"><div class="member-workout-top"><span>SESIÓN ' + (memberDay + 1) + " DE " + days.length +
+    '</span><span class="member-workout-mark">LF</span></div><h2>' + esc(title.toUpperCase()) + '</h2><p id="member-progress-copy">0 de ' +
+    day.exercises.length + ' ejercicios completados</p><div class="member-workout-progress"><i id="member-progress-bar" style="width:0%"></i></div>' +
+    '<div class="member-workout-meta"><span>' + esc(r.name) + "</span><span>" + plural(day.exercises.length, "ejercicio", "ejercicios") +
+    "</span></div></div>" +
+    '<button class="member-warmup-toggle" data-act="routine-warmup" aria-expanded="false"><span class="warm-icon" aria-hidden="true">♨</span><span><b>Calentamiento sugerido</b><small>' +
+    esc(r.category || "General") + ' · activación general · 5–8 min</small></span><span class="chev" aria-hidden="true">⌄</span></button>' +
+    '<div class="member-warmup hidden" id="member-warmup"><b>Antes de comenzar</b><p>Realiza movilidad suave y 1–2 series de aproximación del primer ejercicio. Ajusta la carga con tu entrenador.</p></div>' +
+    (days.length > 1
+      ? '<button class="member-change-session" data-act="routine-next-day">⇄ &nbsp; Cambiar a ' + esc(days[(memberDay + 1) % days.length].name) + "</button>"
+      : "") +
+    '<div class="member-exercise-list">' +
+    day.exercises
+      .map(
+        (x, i) =>
+          '<article class="member-routine-exercise" data-exercise="' + esc(x) + '"><button class="member-exercise-head" data-act="routine-expand" aria-expanded="false"><span class="member-exercise-num">' +
+          (i + 1) + '</span><span class="member-exercise-title"><b>' + esc(x) +
+          '</b><small>3 series · 8–12 repeticiones</small></span><span class="member-exercise-chevron" aria-hidden="true">⌄</span></button>' +
+          '<div class="member-exercise-details hidden"><div class="member-exercise-media"><div class="member-exercise-photo" role="img" aria-label="Zona de entrenamiento Linefit"></div>' +
+          '<aside class="member-coach-tip"><b>💡 TIP DEL ENTRENADOR</b><p>Controla el movimiento y mantén una técnica estable en cada repetición.</p></aside></div>' +
+          '<div class="member-approach"><b>♨ &nbsp; CALENTAMIENTO (APROXIMACIÓN)</b><span>1 × 10 reps · carga ligera</span></div>' +
+          '<div class="member-prescription"><span class="prescription-label">LO QUE TE TOCA HOY</span><div class="prescription-values"><div><b>3</b><small>series</small></div><div><b>8–12</b><small>repeticiones</small></div><div><b>RPE 7–8</b><small>esfuerzo</small></div></div>' +
+          '<p>Mantén buena técnica y usa la carga indicada en tu plan.</p><button class="member-rest" data-act="routine-rest">◷ &nbsp; Iniciar descanso · 2:30</button></div>' +
+          '<div class="member-exercise-tools"><button data-act="routine-last-time">◷ &nbsp; Última vez</button><button data-act="routine-log">✎ &nbsp; Registrar mis series</button></div>' +
+          '<p class="member-last-result hidden"></p>' +
+          '<button class="member-mark-done" data-act="routine-done">✓ &nbsp; Marcar ejercicio terminado</button>' +
+          '<button class="member-skip" data-act="routine-skip">⊘ &nbsp; Omitir ejercicio</button></div></article>',
+      )
+      .join("") +
+    '</div><div class="member-routine-foot"><span>¿Listo para guardar tu sesión?</span><button class="btn" data-act="routine-log">Registrar entrenamiento →</button></div>';
+}
+
+function updateMemberProgress() {
+  const items = document.querySelectorAll(".member-routine-exercise");
+  const done = document.querySelectorAll(".member-routine-exercise.is-done").length;
+  const bar = $("member-progress-bar");
+  if (bar) bar.style.width = (items.length ? Math.round((done / items.length) * 100) : 0) + "%";
+  const copy = $("member-progress-copy");
+  if (copy) copy.textContent = done + " de " + items.length + " ejercicios completados";
+}
+
+function render() {
+  if (isMember()) renderMemberRoutine();
+  else renderTrainerGrid();
+}
+
+// --- Formularios -----------------------------------------------------------
+
+function dayBlock(i, day) {
+  return (
+    '<fieldset class="day-block" data-day="' + i + '"><legend>Día ' + (i + 1) + "</legend>" +
+    field("Nombre del día", '<input class="f-day-name" value="' + esc(day?.name || "Día " + (i + 1)) + '" placeholder="Ej. Torso A">') +
+    field(
+      "Ejercicios (uno por línea)",
+      '<textarea class="f-day-exercises" rows="5" placeholder="Press banca&#10;Remo sentado&#10;Sentadilla">' + esc((day?.exercises || []).join("\n")) + "</textarea>",
+    ) +
+    "</fieldset>"
+  );
+}
+
+function routineModal(record = null) {
+  const days = routineDays(record);
+  const form = openModal(
+    record ? "Editar rutina" : "Crear rutina",
+    field("Nombre de la rutina", '<input id="f-name" required value="' + esc(record?.name || "") + '" placeholder="Ej. Torso / Pierna · 4 días">') +
+      field("Enfoque o nivel", '<input id="f-category" value="' + esc(record?.category || "") + '" placeholder="Principiante, Intermedio, Fuerza…">') +
+      field("Días por semana", '<input id="f-days" type="number" min="1" max="7" value="' + (days.length || 3) + '">') +
+      '<div id="f-day-blocks">' +
+      Array.from({ length: days.length || 3 }, (_, i) => dayBlock(i, days[i])).join("") +
+      "</div>" +
+      '<button class="btn" type="submit">Guardar rutina</button>',
+    async (f) => {
+      const name = f.querySelector("#f-name").value.trim();
+      if (!name) return invalid(f, "f-name", "Escribe un nombre para la rutina.");
+      const sessions = [...f.querySelectorAll(".day-block")].map((b, i) => ({
+        name: b.querySelector(".f-day-name").value.trim() || "Día " + (i + 1),
+        exercises: b
+          .querySelector(".f-day-exercises")
+          .value.split("\n")
+          .map((x) => x.trim())
+          .filter(Boolean),
+      }));
+      const empty = sessions.findIndex((d) => !d.exercises.length);
+      if (empty >= 0) {
+        const ta = f.querySelectorAll(".f-day-exercises")[empty];
+        ta.id = "f-empty-day";
+        return invalid(f, "f-empty-day", "Agrega al menos un ejercicio al día " + (empty + 1) + ".");
+      }
+      const obj = {
+        ...(record || { id: uid(), createdAt: Date.now() }),
+        name,
+        category: f.querySelector("#f-category").value.trim() || "General",
+        days: sessions.length,
+        sessions,
+        exercises: sessions[0].exercises,
+      };
+      if (!(await save("routines", obj))) return false;
+      rerender();
+      toast(record ? "Rutina actualizada" : "Rutina creada");
+    },
+  );
+  // Al cambiar los días, agrega o quita bloques sin perder lo escrito.
+  form.querySelector("#f-days").addEventListener("input", (e) => {
+    const n = Math.min(7, Math.max(1, Number(e.target.value) || 1));
+    const holder = form.querySelector("#f-day-blocks");
+    const blocks = holder.querySelectorAll(".day-block");
+    for (let i = blocks.length; i < n; i++) holder.insertAdjacentHTML("beforeend", dayBlock(i, null));
+    for (let i = blocks.length - 1; i >= n; i--) blocks[i].remove();
+  });
+}
+
+export function assignRoutineModal({ memberId = "", routineId = "" } = {}) {
+  const member = memberById(memberId);
+  const options = (list, selected, label) =>
+    list.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === selected ? " selected" : "") + ">" + esc(x[label]) + "</option>").join("");
+  openModal(
+    "Asignar rutina",
+    field("Socio", '<select id="f-member" required>' + options(visibleMembers(), memberId, "name") + "</select>") +
+      field("Rutina", '<select id="f-routine" required>' + options(state.routines, routineId || member?.routineId, "name") + "</select>") +
+      '<button class="btn" type="submit">Asignar rutina</button>',
+    async (f) => {
+      const m = memberById(f.querySelector("#f-member").value);
+      if (!m) return invalid(f, "f-member", "Elige un socio.");
+      const routine = routineById(f.querySelector("#f-routine").value);
+      if (!routine) return invalid(f, "f-routine", "Elige una rutina.");
+      if (!(await save("members", { ...m, routineId: routine.id }))) return false;
+      rerender();
+      toast("Rutina asignada a " + m.name);
+    },
+  );
+}
+
+export function initRoutines() {
+  registerView(render);
+  $("routine-search").addEventListener("input", render);
+  $("routine-category-filter").addEventListener("change", render);
+  $("new-routine").addEventListener("click", () => routineModal());
+  Object.assign(actions, {
+    "routine-edit": (b, id) => routineModal(routineById(id)),
+    "routine-assign": (b, id) => assignRoutineModal({ routineId: id }),
+    "routine-delete": async (b, id) => {
+      const r = routineById(id);
+      if (!r) return;
+      const assigned = state.members.filter((m) => m.routineId === id);
+      const warning = assigned.length ? "\n" + plural(assigned.length, "socio quedará", "socios quedarán") + " sin rutina." : "";
+      if (!confirm("¿Eliminar la rutina “" + r.name + "”?" + warning)) return;
+      if (!(await saveMany("members", assigned.map((m) => ({ ...m, routineId: null }))))) return;
+      if (await remove("routines", id)) toast("Rutina eliminada");
+      rerender();
+    },
+    "routine-warmup": (b) => {
+      const open = $("member-warmup").classList.toggle("hidden") === false;
+      b.setAttribute("aria-expanded", String(open));
+    },
+    "routine-next-day": () => {
+      const r = routineById(currentMember()?.routineId);
+      memberDay = (memberDay + 1) % Math.max(1, routineDays(r).length);
+      render();
+    },
+    "routine-expand": (b) => {
+      const item = b.closest(".member-routine-exercise");
+      const open = item.classList.toggle("expanded");
+      item.querySelector(".member-exercise-details").classList.toggle("hidden", !open);
+      b.setAttribute("aria-expanded", String(open));
+    },
+    "routine-done": (b) => {
+      const item = b.closest(".member-routine-exercise");
+      const done = item.classList.toggle("is-done");
+      b.textContent = done ? "✓  Ejercicio completado" : "✓  Marcar ejercicio terminado";
+      updateMemberProgress();
+    },
+    "routine-skip": (b) => {
+      const item = b.closest(".member-routine-exercise");
+      item.classList.add("is-done", "is-skipped");
+      updateMemberProgress();
+      toast("Ejercicio omitido en esta sesión");
+    },
+    "routine-last-time": (b) => {
+      const item = b.closest(".member-routine-exercise");
+      const out = item.querySelector(".member-last-result");
+      const last = lastSetsFor(currentMember()?.id, item.dataset.exercise);
+      out.textContent = last
+        ? "Última vez (" + last.date + "): " +
+          last.sets.filter((s) => s.kg || s.reps).map((s) => (s.kg || "—") + " kg × " + (s.reps || "—")).join(" · ")
+        : "Todavía no registras este ejercicio.";
+      out.classList.remove("hidden");
+    },
+    "routine-log": () => {
+      startTrainingFor(currentMember()?.id, memberDay);
+      go("entrenamiento");
+    },
+    "routine-rest": (b) => {
+      if (b.disabled) return;
+      let left = 150;
+      b.disabled = true;
+      const tick = () => {
+        b.textContent = "◷  Descanso · " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+        if (left-- <= 0) {
+          clearInterval(timer);
+          restTimers.delete(timer);
+          b.disabled = false;
+          b.textContent = "◷  Iniciar descanso · 2:30";
+          navigator.vibrate?.(300);
+          toast("¡Descanso terminado! A la siguiente serie 💪");
+        }
+      };
+      tick();
+      const timer = setInterval(tick, 1000);
+      restTimers.add(timer);
+    },
+  });
+}
