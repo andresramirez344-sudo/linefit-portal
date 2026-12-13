@@ -60,8 +60,15 @@ python3 -m http.server 8000
 # abre http://localhost:8000
 ```
 
-## Publicar con GitHub Pages
+## Publicar con Cloudflare Pages
 
-En el repositorio: **Settings → Pages → Deploy from a branch → `main` / `(root)`**.
+En Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**, elige este repositorio y usa:
+
+- Production branch: `main`
+- Framework preset: **None**
+- Build command: *(vacío)*
+- Build output directory: `/`
+
+Cada cambio que llega a `main` se publica solo, y cada rama tiene su propio enlace de vista previa. El archivo `_headers` define el caché y las cabeceras de seguridad.
 
 Cada vez que publiques cambios, sube el número de `VERSION` en `sw.js` para que los teléfonos que ya instalaron la app descarguen la versión nueva.

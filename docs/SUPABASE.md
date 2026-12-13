@@ -28,8 +28,8 @@ Para agregar otros entrenadores, repite la misma instrucción con sus datos y `f
 ## 4. Configurar el inicio de sesión
 
 1. **Authentication → URL Configuration**:
-   - **Site URL**: `https://andresramirez344-sudo.github.io/linefit-portal/`
-   - **Redirect URLs**: agrega esa misma dirección.
+   - **Site URL**: la dirección donde está publicada la app, por ejemplo `https://linefit-portal.pages.dev/` (Cloudflare Pages).
+   - **Redirect URLs**: agrega esa misma dirección. Si usas un dominio propio, agrégalo también.
 2. **Authentication → Providers → Email**: déjalo activado, con **Confirm email** encendido. Así nadie puede usar el correo de otra persona.
 3. Opcional: en **Authentication → Email Templates** puedes traducir al español los correos de confirmación y de cambio de contraseña.
 
