@@ -38,7 +38,7 @@ Para agregar otros entrenadores, repite la misma instrucción con sus datos y `f
 1. **Project Settings → API**. Copia:
    - **Project URL** (por ejemplo `https://abcdxyz.supabase.co`)
    - **anon public** key
-2. Pégalas en `js/config.js`:
+2. Pégalas en `public/js/config.js`:
 
 ```js
 export const SUPABASE_URL = "https://abcdxyz.supabase.co";

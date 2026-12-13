@@ -1,0 +1,8 @@
+// Configuración de Cloudflare Workers: publica solo la carpeta public/.
+{
+  "name": "linefit-portal",
+  "compatibility_date": "2025-12-01",
+  "assets": {
+    "directory": "./public"
+  }
+}
