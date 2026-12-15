@@ -6407,3 +6407,174 @@ textarea {
   color: #fff;
   box-shadow: 0 4px 12px rgba(47, 191, 120, 0.28);
 }
+
+/* --- Tarjetas del ejercicio más compactas --- */
+.member-exercise-details {
+  padding: 0 10px 10px;
+}
+.member-exercise-media {
+  gap: 8px;
+  margin: 10px 0 8px;
+}
+.member-exercise-photo,
+.member-exercise-photo + .member-coach-tip {
+  height: auto;
+  min-height: 100px;
+}
+.member-coach-tip {
+  padding: 10px;
+}
+.member-coach-tip b {
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+.member-coach-tip p {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.member-approach {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 9px 12px;
+  border-width: 1.5px;
+  border-radius: 12px;
+}
+.member-approach b {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.member-approach span {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.member-prescription {
+  padding: 12px;
+  border-radius: 14px;
+}
+.prescription-head {
+  margin-bottom: 9px;
+}
+.prescription-values {
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.prescription-values .rx {
+  gap: 0;
+  padding: 7px 4px 6px;
+  border-radius: 11px;
+}
+.prescription-values .rx b {
+  font-size: 23px;
+}
+.prescription-values .rx small {
+  font-size: 9px;
+}
+.prescription-values .rx span {
+  font-size: 10px;
+}
+.member-prescription p.rpe-help {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.member-log {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 14px;
+}
+.member-log-head {
+  margin-bottom: 6px;
+}
+.member-log-cols {
+  padding-bottom: 4px;
+}
+.member-set {
+  padding: 5px 0;
+}
+.member-set-num {
+  gap: 1px;
+}
+.member-set-num b {
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+}
+.member-set-field input,
+.member-set-rpe {
+  height: 40px;
+}
+.member-set-field input {
+  font-size: 17px;
+  border-radius: 10px;
+}
+.member-set-rpe {
+  border-radius: 10px;
+}
+.member-set-rpe button {
+  border-radius: 7px;
+}
+.member-rest-box {
+  margin-top: 8px;
+  padding-top: 9px;
+}
+.rest-options {
+  margin-bottom: 8px;
+}
+.rest-options button {
+  height: 32px;
+  font-size: 13px;
+}
+.member-log .member-rest {
+  min-height: 42px;
+  padding: 8px;
+  font-size: 14px;
+  border-radius: 11px;
+}
+.rest-controls {
+  margin-top: 6px;
+}
+.rest-controls button {
+  min-height: 38px;
+  font-size: 12.5px;
+}
+.member-mark-done {
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 13.5px;
+}
+.member-skip {
+  min-height: 38px;
+  margin-top: 6px;
+}
+.prescription-label,
+.member-log-head b {
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  .prescription-label {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  .member-log-head b {
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+  }
+}
+.member-exercise-media .member-coach-tip p {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+@media (max-width: 380px) {
+  .member-approach span {
+    font-size: 11px;
+  }
+  .member-approach b {
+    font-size: 10px;
+  }
+}

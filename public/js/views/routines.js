@@ -190,7 +190,7 @@ function renderMemberRoutine() {
           '</b><small>3 series × 8–12 reps <em class="chip-rpe">RPE ' + RPE_RANGE.join("–") + "</em></small></span>" + '<span class="member-exercise-chevron" aria-hidden="true">⌄</span></button>' +
           '<div class="member-exercise-details hidden"><div class="member-exercise-media"><div class="member-exercise-photo" role="img" aria-label="Zona de entrenamiento Linefit"></div>' +
           '<aside class="member-coach-tip"><b>💡 TIP DEL ENTRENADOR</b><p>Controla el movimiento y mantén una técnica estable en cada repetición.</p></aside></div>' +
-          '<div class="member-approach"><b>♨ &nbsp; CALENTAMIENTO (APROXIMACIÓN)</b><span>1 × 10 reps · carga ligera</span></div>' +
+          '<div class="member-approach"><b>♨ &nbsp;Aproximación</b><span>1 × 10 reps · carga ligera</span></div>' +
           PRESCRIPTION +
           setsBlock(x) +
           '<button class="member-mark-done" data-act="routine-done">✓ &nbsp; Marcar ejercicio terminado</button>' +
