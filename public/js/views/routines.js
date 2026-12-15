@@ -142,10 +142,9 @@ function renderMemberRoutine() {
   const title = day.name.replace(/^Día \d+ · /i, "") || day.name;
   holder.innerHTML =
     '<div class="member-workout-hero"><div class="member-workout-top"><span>SESIÓN ' + (memberDay + 1) + " DE " + days.length +
-    '</span><span class="member-workout-mark">LF</span></div><h2>' + esc(title.toUpperCase()) + '</h2><p id="member-progress-copy">0 de ' +
-    day.exercises.length + ' ejercicios completados</p><div class="member-workout-progress"><i id="member-progress-bar" style="width:0%"></i></div>' +
-    '<div class="member-workout-meta"><span>' + esc(r.name) + "</span><span>" + plural(day.exercises.length, "ejercicio", "ejercicios") +
-    "</span></div></div>" +
+    '</span><span class="member-workout-mark">LF</span></div><h2 class="member-workout-title">' + esc(title.toUpperCase()) + "</h2>" +
+    '<p class="member-workout-slogan">Rutina ' + esc((r.category || "general").toLowerCase()) + " / " + plural(days.length, "día", "días") + "</p>" +
+    '<p class="member-workout-count" id="member-progress-copy">0 de ' + day.exercises.length + " ejercicios completados</p></div>" +
     '<button class="member-warmup-toggle" data-act="routine-warmup" aria-expanded="false"><span class="warm-icon" aria-hidden="true">♨</span><span><b>Calentamiento sugerido</b><small>' +
     esc(r.category || "General") + ' · activación general · 5–8 min</small></span><span class="chev" aria-hidden="true">⌄</span></button>' +
     '<div class="member-warmup hidden" id="member-warmup"><b>Antes de comenzar</b><p>Realiza movilidad suave y 1–2 series de aproximación del primer ejercicio. Ajusta la carga con tu entrenador.</p></div>' +

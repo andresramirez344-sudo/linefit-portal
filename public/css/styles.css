@@ -5925,3 +5925,31 @@ textarea {
     font-size: 10.5px;
   }
 }
+
+/* Tarjeta: título con franja roja y eslogan */
+.member-workout-hero h2.member-workout-title {
+  display: inline-block;
+  margin: 4px 0 0;
+  padding-bottom: 5px;
+  background: linear-gradient(90deg, var(--red), #ff5560) left bottom / 100% 4px no-repeat;
+}
+.member-workout-hero p.member-workout-slogan {
+  margin: 7px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #fff;
+}
+.member-workout-hero p.member-workout-count {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: #b9b9b9;
+}
+@media (max-width: 720px) {
+  .member-workout-hero p.member-workout-slogan {
+    font-size: 12.5px;
+  }
+  .member-workout-hero p.member-workout-count {
+    font-size: 10.5px;
+  }
+}
