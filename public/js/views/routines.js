@@ -10,6 +10,8 @@ import {
   exerciseCount,
   lastSetsFor,
   visibleMembers,
+  blockRange,
+  routineBlock,
 } from "../data.js";
 import { actions, registerView, rerender } from "../app.js";
 import { openModal, field, invalid } from "../modal.js";
@@ -91,6 +93,16 @@ let renderedKey = "";
 let savedCount = 0;
 const restTimers = new Set();
 
+/** "⟳ Bloque de adaptación · 4–6 semanas → Torso / Pierna" en la tarjeta de la rutina. */
+function progressionLine(r) {
+  if (!r.blockWeeks) return "";
+  const next = routineById(r.nextRoutineId);
+  return (
+    '<p class="routine-progression"><span aria-hidden="true">⟳</span> ' + esc(r.blockName || "Bloque") + " · " + esc(blockRange(r)) +
+    (next ? ' <b>→ ' + esc(next.name) + "</b>" : "") + "</p>"
+  );
+}
+
 function renderTrainerGrid() {
   $("routine-title").textContent = "Rutinas";
   $("routine-description").textContent = "Usa plantillas, ajusta los ejercicios y asígnalas a tus socios.";
@@ -121,7 +133,7 @@ function renderTrainerGrid() {
             '<div class="card routine"><div class="routinebanner ' + (i % 2 === 0 ? "redbg" : "") + '"><h3>' + esc(r.name) +
             '</h3><span aria-hidden="true">↗</span></div><div class="routinebody"><p>' + esc(r.category || "General") + " · " +
             plural(days.length, "día", "días") + " por semana · " + plural(exerciseCount(r), "ejercicio", "ejercicios") +
-            " · " + plural(assigned, "socio", "socios") + '</p><div class="template-label">' + esc(days[0]?.name || "Día 1") +
+            " · " + plural(assigned, "socio", "socios") + "</p>" + progressionLine(r) + '<div class="template-label">' + esc(days[0]?.name || "Día 1") +
             '</div><div class="routine-preview">' +
             (days[0]?.exercises || [])
               .slice(0, 4)
@@ -136,6 +148,30 @@ function renderTrainerGrid() {
         })
         .join("")
     : '<div class="card empty-card"><p>No hay rutinas que coincidan con el filtro.</p></div>';
+}
+
+/** Etiqueta del bloque en la tarjeta de sesión: nombre, duración, semana actual y qué sigue. */
+function blockPill(m, r) {
+  if (!r.blockWeeks) return "";
+  const b = routineBlock(m);
+  return (
+    '<p class="member-workout-block"><span aria-hidden="true">◫</span> ' + esc(r.blockName || "Bloque") + " · <b>" + esc(blockRange(r)) + "</b></p>" +
+    (b
+      ? '<p class="member-workout-week">Semana ' + b.week + " de " + b.weeks + (b.next ? " · luego " + esc(b.next.name.replace(/ · \d+ días?$/, "")) : "") + "</p>"
+      : "")
+  );
+}
+
+/** Aviso al socio cuando pasa automáticamente a una nueva rutina. */
+function newStageNotice(m, r) {
+  const prev = routineById(m.prevRoutineId);
+  const key = m.id + ":" + r.id + ":" + m.routineStarted;
+  if (!prev || !m.routineStarted || prefs.stageSeen === key) return "";
+  return (
+    '<div class="member-new-stage" role="status"><span aria-hidden="true">🎉</span><div><b>¡Nueva etapa!</b><p>Completaste ' +
+    esc(prev.blockName ? "el " + prev.blockName.toLowerCase() : prev.name) + ". Desde ahora entrenas <b>" + esc(r.name) +
+    '</b>.</p></div><button type="button" data-act="routine-stage-ok" data-id="' + esc(key) + '" aria-label="Cerrar aviso">✕</button></div>'
+  );
 }
 
 function renderMemberRoutine() {
@@ -158,7 +194,7 @@ function renderMemberRoutine() {
   if (memberDay >= days.length) memberDay = 0;
   const day = days[memberDay];
   // Si nada de la rutina cambió, no se redibuja: así no se borra lo que el socio está anotando.
-  const key = [m.id, r.id, memberDay, JSON.stringify(day), savedCount].join("|");
+  const key = [m.id, r.id, m.routineStarted, r.blockName, r.blockMinWeeks, r.blockWeeks, r.nextRoutineId, memberDay, JSON.stringify(day), savedCount].join("|");
   if (key === renderedKey && holder.querySelector(".member-exercise-list")) return;
   renderedKey = key;
   for (const t of restTimers) clearInterval(t);
@@ -166,10 +202,11 @@ function renderMemberRoutine() {
   restState.clear();
   const title = day.name.replace(/^Día \d+ · /i, "") || day.name;
   holder.innerHTML =
+    newStageNotice(m, r) +
     '<div class="member-workout-hero"><div class="member-workout-main"><span class="member-workout-kicker">Sesión ' + (memberDay + 1) + " de " + days.length +
     '</span><h2 class="member-workout-title">' + esc(title.toUpperCase()) + "</h2>" +
     '<p class="member-workout-slogan">Rutina ' + esc((r.category || "general").toLowerCase()) + " / " + plural(days.length, "día", "días") + "</p>" +
-    '<p class="member-workout-block"><span aria-hidden="true">◫</span> Bloque de adaptación · <b>4–6 semanas</b></p>' +
+    blockPill(m, r) +
     '<div class="member-workout-chips"><span>◷ ' + Math.max(30, day.exercises.length * 10) + " min</span><span>" + plural(day.exercises.length, "ejercicio", "ejercicios") +
     '</span><span class="chip-rpe">RPE ' + RPE_RANGE.join("–") + "</span></div></div>" +
     '<div class="member-progress-ring is-empty" id="member-progress-ring" style="--p:0"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="ring-fill" cx="22" cy="22" r="19" pathLength="100"/></svg>' +
@@ -360,6 +397,41 @@ function dayBlock(i, day) {
   );
 }
 
+/** Campos del bloque: cuántas semanas dura y a qué rutina pasa el socio al terminar. */
+function progressionFields(record) {
+  const others = state.routines.filter((r) => r.id !== record?.id);
+  return (
+    '<fieldset class="progression-block"><legend>Duración y progresión</legend>' +
+    field("Nombre del bloque", '<input id="f-block-name" value="' + esc(record?.blockName || "") + '" placeholder="Ej. Bloque de adaptación">') +
+    '<div class="form-row">' +
+    field("Semanas mínimas", '<input id="f-block-min" type="number" min="1" max="52" value="' + esc(record?.blockMinWeeks ?? "") + '" placeholder="4">') +
+    field("Semanas máximas", '<input id="f-block-weeks" type="number" min="1" max="52" value="' + esc(record?.blockWeeks ?? "") + '" placeholder="6">') +
+    "</div>" +
+    field(
+      "Al cumplir las semanas máximas, pasar a",
+      '<select id="f-next"><option value="">No cambiar automáticamente</option>' +
+        others.map((r) => '<option value="' + esc(r.id) + '"' + (r.id === record?.nextRoutineId ? " selected" : "") + ">" + esc(r.name) + "</option>").join("") +
+        "</select>",
+    ) +
+    '<p class="field-hint">El cambio es automático: al cumplir las semanas, el socio ve su nueva rutina al abrir la app.</p></fieldset>'
+  );
+}
+
+function readProgression(f) {
+  const num = (id) => {
+    const v = f.querySelector("#" + id).value.trim();
+    return v === "" ? null : Math.round(Number(v));
+  };
+  const blockMinWeeks = num("f-block-min");
+  const blockWeeks = num("f-block-weeks");
+  const nextRoutineId = f.querySelector("#f-next").value || null;
+  for (const [id, v] of [["f-block-min", blockMinWeeks], ["f-block-weeks", blockWeeks]])
+    if (v !== null && !(v >= 1 && v <= 52)) return invalid(f, id, "Usa un número de semanas entre 1 y 52.");
+  if (nextRoutineId && !blockWeeks) return invalid(f, "f-block-weeks", "Indica cuántas semanas dura, para saber cuándo cambiar de rutina.");
+  if (blockMinWeeks && blockWeeks && blockMinWeeks > blockWeeks) return invalid(f, "f-block-min", "Las semanas mínimas no pueden ser más que las máximas.");
+  return { blockName: f.querySelector("#f-block-name").value.trim() || null, blockMinWeeks, blockWeeks, nextRoutineId };
+}
+
 function routineModal(record = null) {
   const days = routineDays(record);
   const form = openModal(
@@ -367,6 +439,7 @@ function routineModal(record = null) {
     field("Nombre de la rutina", '<input id="f-name" required value="' + esc(record?.name || "") + '" placeholder="Ej. Torso / Pierna · 4 días">') +
       field("Enfoque o nivel", '<input id="f-category" value="' + esc(record?.category || "") + '" placeholder="Principiante, Intermedio, Fuerza…">') +
       field("Días por semana", '<input id="f-days" type="number" min="1" max="7" value="' + (days.length || 3) + '">') +
+      progressionFields(record) +
       '<div id="f-day-blocks">' +
       Array.from({ length: days.length || 3 }, (_, i) => dayBlock(i, days[i])).join("") +
       "</div>" +
@@ -388,8 +461,11 @@ function routineModal(record = null) {
         ta.id = "f-empty-day";
         return invalid(f, "f-empty-day", "Agrega al menos un ejercicio al día " + (empty + 1) + ".");
       }
+      const block = readProgression(f, record);
+      if (!block) return false;
       const obj = {
         ...(record || { id: uid(), createdAt: Date.now() }),
+        ...block,
         name,
         category: f.querySelector("#f-category").value.trim() || "General",
         days: sessions.length,
@@ -425,7 +501,9 @@ export function assignRoutineModal({ memberId = "", routineId = "" } = {}) {
       if (!m) return invalid(f, "f-member", "Elige un socio.");
       const routine = routineById(f.querySelector("#f-routine").value);
       if (!routine) return invalid(f, "f-routine", "Elige una rutina.");
-      if (!(await save("members", { ...m, routineId: routine.id }))) return false;
+      const restart = m.routineId !== routine.id;
+      const obj = restart ? { ...m, routineId: routine.id, routineStarted: dateISO(), prevRoutineId: null } : m;
+      if (!(await save("members", obj))) return false;
       rerender();
       toast("Rutina asignada a " + m.name);
     },
@@ -447,7 +525,9 @@ export function initRoutines() {
       const assigned = state.members.filter((m) => m.routineId === id);
       const warning = assigned.length ? "\n" + plural(assigned.length, "socio quedará", "socios quedarán") + " sin rutina." : "";
       if (!confirm("¿Eliminar la rutina “" + r.name + "”?" + warning)) return;
-      if (!(await saveMany("members", assigned.map((m) => ({ ...m, routineId: null }))))) return;
+      if (!(await saveMany("members", assigned.map((m) => ({ ...m, routineId: null, routineStarted: null }))))) return;
+      const pointing = state.routines.filter((x) => x.nextRoutineId === id);
+      if (!(await saveMany("routines", pointing.map((x) => ({ ...x, nextRoutineId: null }))))) return;
       if (await remove("routines", id)) toast("Rutina eliminada");
       rerender();
     },
@@ -490,6 +570,11 @@ export function initRoutines() {
       markSet(b);
     },
     "routine-save": (b) => saveMemberSession(b),
+    "routine-stage-ok": (b, key) => {
+      prefs.stageSeen = key;
+      savePrefs();
+      b.closest(".member-new-stage").remove();
+    },
     "routine-rest": (b) => {
       const box = b.closest(".member-rest-box");
       if (b.disabled || restState.has(box)) return;

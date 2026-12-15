@@ -1,6 +1,6 @@
 // Service worker de Linefit: permite abrir la app sin conexión y cargarla más rápido.
 // Cambia VERSION en cada publicación para que los teléfonos descarguen la nueva versión.
-const VERSION = "linefit-v7";
+const VERSION = "linefit-v8";
 
 const SHELL = [
   "./",

@@ -5033,7 +5033,8 @@ button:disabled {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
-.day-block {
+.day-block,
+.progression-block {
   border: 1px solid #333;
   border-radius: 14px;
   padding: 12px 14px 14px;
@@ -5041,7 +5042,8 @@ button:disabled {
   display: grid;
   gap: 12px;
 }
-.day-block legend {
+.day-block legend,
+.progression-block legend {
   padding: 0 6px;
   color: #ff6970;
   font-size: 11px;
@@ -6605,4 +6607,79 @@ textarea {
   .member-workout-hero p.member-workout-block {
     font-size: 10.5px;
   }
+}
+
+/* Progresión de rutinas */
+.progression-block {
+  border-color: #5a2328;
+  background: rgba(237, 38, 52, 0.05);
+}
+.field-hint {
+  margin: 0;
+  color: #9a9a9a;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.routine-progression {
+  margin: -2px 0 10px;
+  padding: 6px 10px;
+  border: 1px solid #5a2328;
+  border-radius: 10px;
+  background: rgba(237, 38, 52, 0.08);
+  color: #d8d8d8;
+  font-size: 12px;
+}
+.routine-progression span {
+  color: #ff5a64;
+}
+.routine-progression b {
+  color: #fff;
+}
+.member-info small.member-block {
+  display: block;
+  margin-top: 2px;
+  color: #9a9a9a;
+}
+.member-workout-hero p.member-workout-week {
+  margin: 5px 0 0;
+  color: #bdbdbd;
+  font-size: 11px;
+  font-weight: 600;
+}
+.member-new-stage {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid #1f6b45;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #10261b, #121614);
+  color: #e8e8e8;
+}
+.member-new-stage > span {
+  font-size: 22px;
+  line-height: 1;
+}
+.member-new-stage div {
+  flex: 1;
+}
+.member-new-stage b {
+  color: #fff;
+}
+.member-new-stage div > b {
+  color: #61dda3;
+  font-size: 14px;
+}
+.member-new-stage p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.member-new-stage button {
+  border: 0;
+  background: none;
+  color: #9a9a9a;
+  font-size: 16px;
+  padding: 2px 4px;
 }

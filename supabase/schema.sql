@@ -318,6 +318,63 @@ create trigger fitcoins_rules before insert on public.fitcoin_transactions
   for each row execute function app.check_fitcoins();
 
 -- -----------------------------------------------------------------------------
+-- Progresión de rutinas: cada rutina puede durar un bloque de semanas y, al
+-- terminarlo, el socio pasa automáticamente a la rutina siguiente.
+-- -----------------------------------------------------------------------------
+
+alter table public.routines add column if not exists block_name text;
+alter table public.routines add column if not exists block_min_weeks int check (block_min_weeks between 1 and 52);
+alter table public.routines add column if not exists block_weeks int check (block_weeks between 1 and 52);
+alter table public.routines add column if not exists next_routine_id uuid references public.routines (id) on delete set null;
+alter table public.members add column if not exists routine_started date;
+alter table public.members add column if not exists prev_routine_id uuid references public.routines (id) on delete set null;
+
+-- Cambia de rutina a los socios que ya cumplieron su bloque. Devuelve cuántos cambiaron.
+-- La app la llama al abrir; un entrenador avanza a todos, un socio solo a sí mismo.
+create or replace function public.advance_routines() returns int
+  language plpgsql security definer set search_path = public as
+$$
+declare
+  m record;
+  r public.routines;
+  today date := app.gym_now()::date;
+  rid uuid;
+  prev uuid;
+  start date;
+  steps int;
+  changed int := 0;
+begin
+  for m in
+    select id, routine_id, routine_started from public.members
+     where routine_id is not null and routine_started is not null
+       and (app.is_trainer() or id = app.current_member_id())
+  loop
+    rid := m.routine_id;
+    start := m.routine_started;
+    prev := null;
+    steps := 0;
+    loop
+      select * into r from public.routines where id = rid;
+      exit when r.id is null or r.block_weeks is null or r.next_routine_id is null or steps >= 12;
+      exit when start + r.block_weeks * 7 > today;
+      prev := rid;
+      rid := r.next_routine_id;
+      start := start + r.block_weeks * 7;
+      steps := steps + 1;
+    end loop;
+    if steps > 0 then
+      update public.members set routine_id = rid, routine_started = start, prev_routine_id = prev where id = m.id;
+      changed := changed + 1;
+    end if;
+  end loop;
+  return changed;
+end
+$$;
+
+revoke all on function public.advance_routines() from public, anon;
+grant execute on function public.advance_routines() to authenticated;
+
+-- -----------------------------------------------------------------------------
 -- Clases grupales: cupos y reservas
 -- -----------------------------------------------------------------------------
 

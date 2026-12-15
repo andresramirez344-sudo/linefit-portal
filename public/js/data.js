@@ -101,3 +101,53 @@ export const myUpcomingClasses = () =>
     .map((b) => ({ booking: b, cls: classById(b.classId) }))
     .filter((x) => x.cls && classEnd(x.cls).getTime() > Date.now())
     .sort((a, b) => classStart(a.cls) - classStart(b.cls));
+
+// --- Progresión de rutinas ----------------------------------------------------
+
+const DAY_MS = 86400000;
+const isoToTime = (iso) => new Date(iso + "T12:00:00").getTime();
+const addDaysISO = (iso, n) => dateISO(new Date(isoToTime(iso) + n * DAY_MS));
+
+/** Texto de duración del bloque: "4–6 semanas" o "6 semanas". */
+export const blockRange = (r) =>
+  !r?.blockWeeks
+    ? ""
+    : (r.blockMinWeeks && r.blockMinWeeks < r.blockWeeks ? r.blockMinWeeks + "–" : "") + r.blockWeeks + (r.blockWeeks === 1 ? " semana" : " semanas");
+
+/** En qué semana del bloque va el socio, cuándo termina y qué rutina sigue. */
+export function routineBlock(m) {
+  const r = routineById(m?.routineId);
+  if (!r?.blockWeeks || !m.routineStarted) return null;
+  const days = Math.floor((isoToTime(dateISO()) - isoToTime(m.routineStarted)) / DAY_MS);
+  return {
+    routine: r,
+    week: Math.min(r.blockWeeks, Math.max(1, Math.floor(days / 7) + 1)),
+    weeks: r.blockWeeks,
+    endsOn: addDaysISO(m.routineStarted, r.blockWeeks * 7),
+    next: routineById(r.nextRoutineId) || null,
+  };
+}
+
+/**
+ * Si el socio ya cumplió el bloque de su rutina, devuelve a qué rutina pasa
+ * (siguiendo la cadena si cumplió varios bloques). Misma regla que
+ * public.advance_routines() en la base de datos.
+ */
+export function dueRoutineChange(m, today = dateISO()) {
+  let id = m.routineId;
+  let start = m.routineStarted;
+  let prev = null;
+  let steps = 0;
+  if (!id || !start) return null;
+  for (;;) {
+    const r = routineById(id);
+    if (!r?.blockWeeks || !routineById(r.nextRoutineId) || steps >= 12) break;
+    const end = addDaysISO(start, r.blockWeeks * 7);
+    if (end > today) break;
+    prev = id;
+    id = r.nextRoutineId;
+    start = end;
+    steps++;
+  }
+  return steps ? { routineId: id, routineStarted: start, prevRoutineId: prev } : null;
+}

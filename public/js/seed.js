@@ -60,18 +60,24 @@ export function demoData() {
       { id: "t3", name: "Nicolás Soto", email: "nicolas@linefit.cl", specialty: "Fuerza e hipertrofia" },
     ],
     members: [
-      { id: "m1", name: "Camila Rojas", email: "camila@linefit.cl", active: true, routineId: "r1", trainerId: "t1", createdAt: month(2026, 3) },
-      { id: "m2", name: "Diego Castillo", email: "diego@linefit.cl", active: true, routineId: "r2", trainerId: "t2", createdAt: month(2026, 1) },
-      { id: "m3", name: "Matías Fuentes", email: "matias@linefit.cl", active: true, routineId: "r3", trainerId: "t3", createdAt: month(2026, 4) },
-      { id: "m4", name: "Valentina Soto", email: "valentina@linefit.cl", active: true, routineId: "r1", trainerId: "t1", createdAt: month(2026, 5) },
-      { id: "m5", name: "Joaquín Pérez", email: "joaquin@linefit.cl", active: true, routineId: "r2", trainerId: "t2", createdAt: month(2026, 6) },
+      { id: "m1", name: "Camila Rojas", email: "camila@linefit.cl", active: true, routineId: "r1", routineStarted: daysAgoISO(9), trainerId: "t1", createdAt: month(2026, 3) },
+      { id: "m2", name: "Diego Castillo", email: "diego@linefit.cl", active: true, routineId: "r2", routineStarted: daysAgoISO(20), trainerId: "t2", createdAt: month(2026, 1) },
+      { id: "m3", name: "Matías Fuentes", email: "matias@linefit.cl", active: true, routineId: "r3", routineStarted: daysAgoISO(30), trainerId: "t3", createdAt: month(2026, 4) },
+      { id: "m4", name: "Valentina Soto", email: "valentina@linefit.cl", active: true, routineId: "r1", routineStarted: daysAgoISO(44), trainerId: "t1", createdAt: month(2026, 5) },
+      { id: "m5", name: "Joaquín Pérez", email: "joaquin@linefit.cl", active: true, routineId: "r2", routineStarted: daysAgoISO(5), trainerId: "t2", createdAt: month(2026, 6) },
     ],
     routines: [
-      routine("r1", "Full body inicial · 3 días", "Principiante", [
-        { name: "Día 1 · Full body", exercises: ["Prensa", "Press de pecho en máquina", "Jalón al pecho", "Curl femoral sentado", "Plancha frontal"] },
-        { name: "Día 2 · Full body", exercises: ["Sentadilla goblet", "Press inclinado con mancuernas", "Remo sentado", "Peso muerto rumano con mancuernas", "Pallof press"] },
-        { name: "Día 3 · Full body", exercises: ["Extensión de rodilla", "Press de hombros en máquina", "Jalón al pecho agarre estrecho", "Hip thrust", "Dead bug"] },
-      ]),
+      {
+        ...routine("r1", "Full body inicial · 3 días", "Principiante", [
+          { name: "Día 1 · Full body", exercises: ["Prensa", "Press de pecho en máquina", "Jalón al pecho", "Curl femoral sentado", "Plancha frontal"] },
+          { name: "Día 2 · Full body", exercises: ["Sentadilla goblet", "Press inclinado con mancuernas", "Remo sentado", "Peso muerto rumano con mancuernas", "Pallof press"] },
+          { name: "Día 3 · Full body", exercises: ["Extensión de rodilla", "Press de hombros en máquina", "Jalón al pecho agarre estrecho", "Hip thrust", "Dead bug"] },
+        ]),
+        blockName: "Bloque de adaptación",
+        blockMinWeeks: 4,
+        blockWeeks: 6,
+        nextRoutineId: "r3",
+      },
       routine("r2", "Full body práctico · 2 días", "General", [
         { name: "Día 1 · Full body", exercises: ["Prensa", "Press inclinado en máquina", "Remo sentado", "Curl femoral sentado", "Elevación lateral"] },
         { name: "Día 2 · Full body", exercises: ["Peso muerto rumano con mancuernas", "Jalón al pecho", "Press de pecho en máquina", "Extensión de cuádriceps", "Plancha frontal"] },

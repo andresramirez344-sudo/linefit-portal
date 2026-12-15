@@ -1,5 +1,5 @@
 // Socios: lista, ficha, alta y edición.
-import { $, esc, uid, initials, plural, compressImage, isEmail, toast } from "../util.js";
+import { $, esc, uid, initials, plural, compressImage, isEmail, toast, dateISO, prettyDate } from "../util.js";
 import { state, ctx, save, isCloud } from "../store.js";
 import {
   visibleMembers,
@@ -10,6 +10,7 @@ import {
   sessionsOf,
   evaluationsOf,
   isTrainer,
+  routineBlock,
 } from "../data.js";
 import { actions, registerView, rerender, go } from "../app.js";
 import { openModal, closeModal, field, invalid } from "../modal.js";
@@ -43,10 +44,13 @@ function render() {
           const due = needsEvaluation(m.id);
           const label = !m.active ? "Inactivo" : due ? "Evaluación pendiente" : "Al día";
           const linked = isCloud() ? (m.userId ? "" : " · sin cuenta aún") : "";
+          const block = routineBlock(m);
           return (
             '<button class="member-row" data-act="member-profile" data-id="' + esc(m.id) + '">' + avatarHtml(m) +
             '<span class="member-info"><b>' + esc(m.name) + '</b><small class="' + (due || !m.active ? "pending" : "") +
-            '">● ' + label + linked + '</small></span><span class="member-chevron" aria-hidden="true">›</span></button>'
+            '">● ' + label + linked + "</small>" +
+            (block ? '<small class="member-block">◫ Semana ' + block.week + " de " + block.weeks + " · " + esc(block.routine.name) + "</small>" : "") +
+            '</span><span class="member-chevron" aria-hidden="true">›</span></button>'
           );
         })
         .join("") +
@@ -59,6 +63,7 @@ const sinceLabel = (ms) =>
 
 function profileModal(m) {
   const r = routineById(m.routineId);
+  const block = routineBlock(m);
   const logs = sessionsOf(m.id);
   const ev = evaluationsOf(m.id)[0];
   const coach = trainerById(m.trainerId);
@@ -72,6 +77,7 @@ function profileModal(m) {
       (isCloud() ? row("Cuenta", m.userId ? "Vinculada" : "Aún no crea su cuenta") : "") +
       row("Entrenador", esc(coach?.name || "Sin entrenador")) +
       row("Rutina", esc(r?.name || "Sin rutina asignada")) +
+      (block ? row("Bloque", "Semana " + block.week + " de " + block.weeks + (block.next ? " · pasa a " + esc(block.next.name) + " el " + esc(prettyDate(block.endsOn, { day: "numeric", month: "short" })) : "")) : "") +
       row("Entrenamientos", logs.length + (logs[0] ? " · último " + esc(logs[0].date) : "")) +
       row("Último InBody", ev ? Number(ev.weight).toFixed(1) + " kg · " + Number(ev.fat).toFixed(1) + "% grasa" : "Sin evaluación") +
       "</div>" +
@@ -137,8 +143,15 @@ export function memberModal(record = null) {
         email,
         photo,
         routineId: f.querySelector("#f-routine").value || null,
-        trainerId: f.querySelector("#f-trainer").value || ctx.trainerId,
       };
+      // Al cambiar de rutina, el bloque de semanas comienza hoy.
+      if (obj.routineId !== record?.routineId) {
+        obj.routineStarted = obj.routineId ? dateISO() : null;
+        obj.prevRoutineId = null;
+      }
+      Object.assign(obj, {
+        trainerId: f.querySelector("#f-trainer").value || ctx.trainerId,
+      });
       if (!(await save("members", obj))) return false;
       if (!record) {
         $("member-search").value = "";

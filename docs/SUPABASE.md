@@ -67,3 +67,20 @@ Si alguien crea una cuenta con un correo que no está registrado, verá el mensa
 ## Actualizar la base de datos
 
 Cuando la app reciba funciones nuevas (por ejemplo, la agenda de evaluaciones y las clases grupales), vuelve a abrir **SQL Editor**, pega el archivo `supabase/schema.sql` completo y presiona **Run**. Se puede ejecutar varias veces: crea solo lo que falta y no borra datos.
+
+## Cambio automático de rutina
+
+Cada rutina puede tener un bloque (por ejemplo, "Bloque de adaptación", de 4 a 6 semanas) y una rutina siguiente. El entrenador los configura en **Entrenar → Editar rutina → Duración y progresión**.
+
+Cuando un socio cumple las semanas máximas, pasa solo a la rutina siguiente. La revisión ocurre cada vez que alguien abre la app (función `public.advance_routines()`). Si además quieres que ocurra todos los días aunque nadie entre, activa la extensión **pg_cron** en Supabase (Database → Extensions) y ejecuta una vez:
+
+```sql
+select cron.schedule('linefit-avanzar-rutinas', '15 3 * * *', $$
+  update public.members m set routine_id = r.next_routine_id,
+         routine_started = m.routine_started + r.block_weeks * 7,
+         prev_routine_id = m.routine_id
+    from public.routines r
+   where r.id = m.routine_id and r.block_weeks is not null and r.next_routine_id is not null
+     and m.routine_started + r.block_weeks * 7 <= (now() at time zone 'America/Santiago')::date
+$$);
+```

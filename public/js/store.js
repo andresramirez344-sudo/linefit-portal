@@ -8,6 +8,7 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 import { demoData, DEMO_DEFAULTS } from "./seed.js";
 import { toast, daysAgoISO } from "./util.js";
+import { dueRoutineChange } from "./data.js";
 
 /** Colección en memoria → tabla en Supabase. */
 const TABLES = {
@@ -138,7 +139,9 @@ function loadLocal() {
   }
   if (data && !data.groupClasses) addDemoAgenda(data);
   if (data) renameDemoDays(data);
+  if (data) addRoutineBlocks(data);
   Object.assign(state, emptyState(), data || demoData());
+  advanceDemoRoutines();
   const pick = (list, id) => (list.some((x) => x.id === id) ? id : list[0]?.id || null);
   ctx.mode = "demo";
   ctx.role = prefs.demoRole === "member" ? "member" : DEMO_DEFAULTS.role;
@@ -166,6 +169,33 @@ function renameDemoDays(data) {
     for (const d of r.sessions || []) d.name = fix(d.name);
   }
   for (const s of data.sessions || []) if (/^s\d+$/.test(s.id)) s.dayName = fix(s.dayName);
+}
+
+/** Los datos guardados antes de la progresión reciben el bloque de ejemplo. */
+function addRoutineBlocks(data) {
+  if ((data.routines || []).some((r) => "blockWeeks" in r)) return;
+  const seed = demoData();
+  for (const r of data.routines || []) {
+    const s = seed.routines.find((x) => x.id === r.id);
+    if (s) Object.assign(r, { blockName: s.blockName, blockMinWeeks: s.blockMinWeeks, blockWeeks: s.blockWeeks, nextRoutineId: s.nextRoutineId });
+  }
+  for (const m of data.members || []) {
+    const s = seed.members.find((x) => x.id === m.id);
+    if (s && m.routineId === s.routineId) m.routineStarted = s.routineStarted;
+  }
+}
+
+/** Modo demostración: cambia de rutina a quien ya cumplió su bloque. */
+function advanceDemoRoutines() {
+  let changed = 0;
+  for (const m of state.members) {
+    const next = dueRoutineChange(m);
+    if (next) {
+      Object.assign(m, next);
+      changed++;
+    }
+  }
+  if (changed) persistLocal();
 }
 
 function persistLocal() {
@@ -254,6 +284,9 @@ async function loadCloud() {
 async function resolveIdentity(user) {
   ctx.userId = user.id;
   ctx.email = user.email || "";
+  // Cambia de rutina a quien ya cumplió su bloque (si la base aún no tiene la función, se ignora).
+  const advanced = await sb.rpc("advance_routines");
+  if (advanced.error) console.warn("advance_routines:", advanced.error.message);
   await loadCloud();
   const trainer = state.trainers.find((t) => t.userId === user.id);
   const member = state.members.find((m) => m.userId === user.id);
