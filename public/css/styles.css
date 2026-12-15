@@ -7670,3 +7670,137 @@ button.evw-slot::after {
   --linefit-photo: url("../assets/img/socios-hero.jpg");
   background-position: center 8%;
 }
+
+/* ---- Panel del entrenador: tarjetas con foto nítida ---- */
+#page-inicio .stats {
+  gap: 12px;
+}
+#page-inicio .stats > .stat {
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 196px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  background-color: #111;
+  background-image:
+    linear-gradient(180deg, rgba(8, 8, 8, 0) 0%, rgba(8, 8, 8, 0.12) 30%, rgba(8, 8, 8, 0.7) 62%, rgba(8, 8, 8, 0.94) 100%),
+    var(--card-photo);
+  background-size: cover, cover;
+  background-repeat: no-repeat;
+  background-position:
+    center,
+    var(--stat-focus, center 30%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
+}
+#page-inicio .stats > .stat:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 70, 83, 0.45);
+}
+#page-inicio .stats > .stat:after {
+  display: none;
+}
+#page-inicio .stats > .stat:nth-child(1) {
+  --stat-focus: 30% 35%;
+}
+#page-inicio .stats > .stat:nth-child(2) {
+  --stat-focus: 70% 40%;
+}
+#page-inicio .stats > .stat:nth-child(3) {
+  --stat-focus: 45% 30%;
+}
+#page-inicio .stats > .stat:nth-child(4) {
+  --stat-focus: 70% 30%;
+}
+#page-inicio .stats > .stat .symbol {
+  top: 12px;
+  left: 12px;
+  right: auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  color: #fff;
+  background: rgba(229, 36, 48, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 6px 16px rgba(229, 36, 48, 0.35);
+}
+#page-inicio .stats > .stat .symbol svg {
+  width: 19px;
+  height: 19px;
+}
+#page-inicio .stats > .stat strong {
+  order: 1;
+  margin: 0;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+}
+#page-inicio .stats > .stat .label {
+  order: 2;
+  max-width: 100%;
+  min-height: 0;
+  margin-top: 6px;
+  padding: 0;
+  color: #f2f2f2;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+#page-inicio .stats > .stat small {
+  order: 3;
+  margin-top: 3px;
+  color: #5fe0a0;
+  font-size: 12px;
+}
+@media (max-width: 720px) {
+  #page-inicio .stats {
+    gap: 10px;
+  }
+  #page-inicio .stats > .stat {
+    min-height: 178px;
+    padding: 13px;
+    border-radius: 18px;
+  }
+  #page-inicio .stats > .stat .symbol {
+    top: 10px;
+    left: 10px;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  #page-inicio .stats > .stat .symbol svg {
+    width: 17px;
+    height: 17px;
+  }
+  #page-inicio .stats > .stat strong {
+    font-size: 30px;
+  }
+  #page-inicio .stats > .stat .label {
+    font-size: 12.5px;
+  }
+  #page-inicio .stats > .stat small {
+    font-size: 11px;
+  }
+}
+
+/* Encabezado del panel: la foto se ve a la derecha */
+#page-inicio .home-pagehead {
+  background-image:
+    linear-gradient(90deg, rgba(12, 12, 12, 0.96) 0%, rgba(12, 12, 12, 0.82) 42%, rgba(12, 12, 12, 0.25) 100%),
+    linear-gradient(0deg, rgba(8, 8, 8, 0.5), transparent 55%), var(--linefit-photo);
+  background-size: cover;
+  background-position: 70% 38%;
+}
+#page-inicio .home-pagehead .btn.light {
+  background: rgba(14, 14, 14, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
