@@ -58,6 +58,24 @@ function render() {
     : '<div class="card empty-card"><p>No hay socios que coincidan con la búsqueda.</p></div>';
 }
 
+/** Pasar al socio a la rutina siguiente antes de terminar el bloque (desde las semanas mínimas). */
+const minSessions = (b) => (b.routine.blockMinWeeks || b.weeks) * b.perWeek;
+
+function advanceBox(m, b) {
+  if (!b?.next) return "";
+  const need = minSessions(b);
+  const ready = b.done >= need;
+  const nextName = esc(b.next.name.replace(/ · \d+ días?$/, ""));
+  return (
+    '<div class="profile-advance' + (ready ? " is-ready" : "") + '"><p>' +
+    (ready
+      ? "Ya completó " + (b.routine.blockMinWeeks || b.weeks) + " semanas (" + b.done + " de " + b.target + " entrenamientos). Si lo ves listo, puedes pasarlo antes."
+      : "Podrás adelantar el cambio cuando complete " + (b.routine.blockMinWeeks || b.weeks) + " semanas: le faltan " + (need - b.done) + " entrenamientos.") +
+    '</p><button type="button" class="btn small' + (ready ? "" : " light") + '" data-act="member-advance" data-id="' + esc(m.id) + '"' + (ready ? "" : " disabled") +
+    ">⏭ Pasar a " + nextName + " ahora</button></div>"
+  );
+}
+
 const sinceLabel = (ms) =>
   ms ? "Desde " + new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(new Date(ms)) : "";
 
@@ -81,6 +99,7 @@ function profileModal(m) {
       row("Entrenamientos", logs.length + (logs[0] ? " · último " + esc(logs[0].date) : "")) +
       row("Último InBody", ev ? Number(ev.weight).toFixed(1) + " kg · " + Number(ev.fat).toFixed(1) + "% grasa" : "Sin evaluación") +
       "</div>" +
+      advanceBox(m, block) +
       '<div class="profile-actions">' +
       '<button type="button" class="btn" data-act="member-train" data-id="' + esc(m.id) + '">▶ Registrar entrenamiento</button>' +
       '<button type="button" class="btn light" data-act="member-assign" data-id="' + esc(m.id) + '">Asignar rutina</button>' +
@@ -186,6 +205,17 @@ export function initMembers() {
       closeModal();
       startTrainingFor(id);
       go("entrenamiento");
+    },
+    "member-advance": async (b, id) => {
+      const m = memberById(id);
+      const block = routineBlock(m);
+      if (!block?.next || block.done < minSessions(block)) return;
+      if (!confirm("¿Pasar a " + m.name + " a " + block.next.name + " ahora? Su bloque actual terminará hoy.")) return;
+      const obj = { ...m, routineId: block.next.id, routineStarted: dateISO(), prevRoutineId: block.routine.id };
+      if (!(await save("members", obj))) return;
+      closeModal();
+      rerender();
+      toast(m.name + " pasó a " + block.next.name);
     },
     "member-toggle": async (b, id) => {
       const m = memberById(id);
