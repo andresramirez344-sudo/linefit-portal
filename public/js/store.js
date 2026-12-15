@@ -137,6 +137,7 @@ function loadLocal() {
     data = null;
   }
   if (data && !data.groupClasses) addDemoAgenda(data);
+  if (data) renameDemoDays(data);
   Object.assign(state, emptyState(), data || demoData());
   const pick = (list, id) => (list.some((x) => x.id === id) ? id : list[0]?.id || null);
   ctx.mode = "demo";
@@ -155,6 +156,16 @@ function addDemoAgenda(data) {
   data.groupClasses = seed.groupClasses
     .filter((c) => trainers.has(c.trainerId))
     .map((c) => ({ ...c, booked: data.classBookings.filter((b) => b.classId === c.id).length }));
+}
+
+/** Los días de las rutinas de ejemplo ahora se llaman "Full body". */
+function renameDemoDays(data) {
+  const fix = (name) => (typeof name === "string" ? name.replace(/ · Cuerpo completo$/, " · Full body") : name);
+  for (const r of data.routines || []) {
+    if (!["r1", "r2"].includes(r.id)) continue;
+    for (const d of r.sessions || []) d.name = fix(d.name);
+  }
+  for (const s of data.sessions || []) if (/^s\d+$/.test(s.id)) s.dayName = fix(s.dayName);
 }
 
 function persistLocal() {

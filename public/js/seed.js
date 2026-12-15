@@ -68,13 +68,13 @@ export function demoData() {
     ],
     routines: [
       routine("r1", "Full body inicial · 3 días", "Principiante", [
-        { name: "Día 1 · Cuerpo completo", exercises: ["Prensa", "Press de pecho en máquina", "Jalón al pecho", "Curl femoral sentado", "Plancha frontal"] },
-        { name: "Día 2 · Cuerpo completo", exercises: ["Sentadilla goblet", "Press inclinado con mancuernas", "Remo sentado", "Peso muerto rumano con mancuernas", "Pallof press"] },
-        { name: "Día 3 · Cuerpo completo", exercises: ["Extensión de rodilla", "Press de hombros en máquina", "Jalón al pecho agarre estrecho", "Hip thrust", "Dead bug"] },
+        { name: "Día 1 · Full body", exercises: ["Prensa", "Press de pecho en máquina", "Jalón al pecho", "Curl femoral sentado", "Plancha frontal"] },
+        { name: "Día 2 · Full body", exercises: ["Sentadilla goblet", "Press inclinado con mancuernas", "Remo sentado", "Peso muerto rumano con mancuernas", "Pallof press"] },
+        { name: "Día 3 · Full body", exercises: ["Extensión de rodilla", "Press de hombros en máquina", "Jalón al pecho agarre estrecho", "Hip thrust", "Dead bug"] },
       ]),
       routine("r2", "Full body práctico · 2 días", "General", [
-        { name: "Día 1 · Cuerpo completo", exercises: ["Prensa", "Press inclinado en máquina", "Remo sentado", "Curl femoral sentado", "Elevación lateral"] },
-        { name: "Día 2 · Cuerpo completo", exercises: ["Peso muerto rumano con mancuernas", "Jalón al pecho", "Press de pecho en máquina", "Extensión de cuádriceps", "Plancha frontal"] },
+        { name: "Día 1 · Full body", exercises: ["Prensa", "Press inclinado en máquina", "Remo sentado", "Curl femoral sentado", "Elevación lateral"] },
+        { name: "Día 2 · Full body", exercises: ["Peso muerto rumano con mancuernas", "Jalón al pecho", "Press de pecho en máquina", "Extensión de cuádriceps", "Plancha frontal"] },
       ]),
       routine("r3", "Torso / Pierna · 4 días", "Intermedio", [
         { name: "Día 1 · Torso A", exercises: ["Press banca con barra", "Remo en máquina", "Press inclinado con mancuernas", "Jalón al pecho", "Elevación lateral"] },
@@ -90,17 +90,17 @@ export function demoData() {
     ],
     sessions: [
       {
-        id: "s1", memberId: "m1", routineName: "Full body inicial · 3 días", dayName: "Día 1 · Cuerpo completo", date: daysAgoISO(3), duration: 45, completed: 3, total: 5, notes: "",
+        id: "s1", memberId: "m1", routineName: "Full body inicial · 3 días", dayName: "Día 1 · Full body", date: daysAgoISO(3), duration: 45, completed: 3, total: 5, notes: "",
         exercises: [{ name: "Prensa", done: true, sets: [{ kg: 80, reps: 12, rpe: 7 }, { kg: 85, reps: 10, rpe: 8 }, { kg: 85, reps: 9, rpe: 9 }] }],
         createdAt: now - 3 * DAY,
       },
       {
-        id: "s2", memberId: "m1", routineName: "Full body inicial · 3 días", dayName: "Día 2 · Cuerpo completo", date: daysAgoISO(1), duration: 48, completed: 4, total: 5, notes: "",
+        id: "s2", memberId: "m1", routineName: "Full body inicial · 3 días", dayName: "Día 2 · Full body", date: daysAgoISO(1), duration: 48, completed: 4, total: 5, notes: "",
         exercises: [{ name: "Sentadilla goblet", done: true, sets: [{ kg: 16, reps: 12, rpe: 7 }, { kg: 18, reps: 10, rpe: 8 }, { kg: 18, reps: 10, rpe: 8 }] }],
         createdAt: now - 1 * DAY,
       },
       {
-        id: "s3", memberId: "m2", routineName: "Full body práctico · 2 días", dayName: "Día 1 · Cuerpo completo", date: daysAgoISO(2), duration: 50, completed: 5, total: 5, notes: "",
+        id: "s3", memberId: "m2", routineName: "Full body práctico · 2 días", dayName: "Día 1 · Full body", date: daysAgoISO(2), duration: 50, completed: 5, total: 5, notes: "",
         exercises: [{ name: "Prensa", done: true, sets: [{ kg: 120, reps: 10, rpe: 8 }, { kg: 120, reps: 9, rpe: 8 }, { kg: 120, reps: 8, rpe: 9 }] }],
         createdAt: now - 2 * DAY,
       },
