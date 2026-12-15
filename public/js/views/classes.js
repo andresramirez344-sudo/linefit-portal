@@ -104,7 +104,10 @@ function classCard(c) {
   const flags = [ended ? "is-past" : "", isMember() && myClassBooking(c.id) ? "is-booked" : "", !left ? "is-full" : ""].join(" ");
   const spots = !left ? "Clase llena" : level === "low" ? "¡Quedan " + left + "!" : plural(left, "cupo libre", "cupos libres");
   return (
-    '<article class="class-card ' + flags + '" style="--tc:' + look.color + '">' +
+    '<article class="class-card ' + flags + (look.image ? " has-photo" : "") + '" style="--tc:' + look.color + '">' +
+    (look.image
+      ? '<div class="class-photo" aria-hidden="true" style="background-image:url(' + look.image + ");background-position:" + (look.focus || "center") + '"></div>'
+      : "") +
     '<div class="class-time"><b>' + esc(c.time) + "</b><small>" + esc(endTime(c)) + "</small></div>" +
     '<div class="class-info">' +
     '<div class="class-title"><h3>' + esc(c.name) + '</h3><span class="class-tag">' + esc(look.tag) + "</span>" +
