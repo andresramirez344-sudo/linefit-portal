@@ -3668,11 +3668,7 @@ body {
   background-repeat: no-repeat;
 }
 .stats > .stat:nth-child(1) {
-  --card-photo: url("../assets/img/card-socios.jpg");
-  background-position:
-    center,
-    center,
-    18% 30%;
+  --card-photo: url("../assets/img/card-members.jpg");
 }
 .stats > .stat:nth-child(2) {
   --card-photo: url("../assets/img/card-routines.jpg");
@@ -7667,4 +7663,10 @@ button.evw-slot::after {
   background: rgba(14, 14, 14, 0.78);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
+}
+
+/* Foto propia del encabezado de Socios */
+#page-socios .member-pagehead {
+  --linefit-photo: url("../assets/img/socios-hero.jpg");
+  background-position: center 8%;
 }
