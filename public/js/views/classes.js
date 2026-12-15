@@ -1,7 +1,7 @@
 // Clases grupales: horario semanal, cupos y reservas.
-import { $, esc, uid, dateISO, weekStartISO, prettyDate, capitalize, plural, toast } from "../util.js";
+import { $, esc, uid, dateISO, weekStartISO, prettyDate, capitalize, plural, toast, initials } from "../util.js";
 import { state, ctx, save, saveMany, insertMany, bookClass, cancelClassBooking, removeClass } from "../store.js";
-import { GYM_SCHEDULE, CLASS_TYPES } from "../schedule.js";
+import { GYM_SCHEDULE, CLASS_TYPES, classDefaults } from "../schedule.js";
 import {
   isTrainer,
   isMember,
@@ -35,20 +35,36 @@ const byStart = (a, b) => (a.date + a.time).localeCompare(b.date + b.time);
 const endTime = (c) => classEnd(c).toTimeString().slice(0, 5);
 const shortDate = (iso) => prettyDate(iso, { weekday: "short", day: "numeric", month: "short" });
 
+const ICON = {
+  pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></svg>',
+};
+/** Color y etiqueta del tipo de clase (las que no están en el horario usan gris). */
+const classLook = (name) => CLASS_TYPES[name] || { tag: "Clase grupal", color: "#9ca3af" };
+/** "Paula Méndez" → "Paula M." */
+const shortName = (name) => {
+  const p = String(name || "").trim().split(/\s+/);
+  return p.length > 1 ? p[0] + " " + p[1][0] + "." : p[0] || "";
+};
+
 function renderWeek() {
   const start = weekStartISO(new Date(selectedDate + "T12:00:00"));
   const days = Array.from({ length: 7 }, (_, i) => plusDays(start, i));
   const today = dateISO();
-  $("classes-week-title").textContent = days.includes(today) ? "Semana actual" : "Semana del " + prettyDate(days[0], { day: "numeric", month: "long" });
+  $("classes-week-title").textContent = days.includes(today)
+    ? "Semana actual"
+    : "Semana del " + Number(days[0].slice(-2)) + " al " + prettyDate(days[6], { day: "numeric", month: "long" });
   $("classes-month").textContent = capitalize(new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(new Date(days[0] + "T12:00:00")));
   $("classes-dayrow").innerHTML = days
     .map((d, i) => {
       const list = state.groupClasses.filter((c) => c.date === d);
       const mine = isMember() && list.some((c) => myClassBooking(c.id));
-      const cls = ["day", d === selectedDate ? "today" : list.length ? "done" : "", mine ? "has-booking" : ""].join(" ");
+      const cls = ["day", d === selectedDate ? "today" : list.length ? "done" : "", mine ? "has-booking" : "", d === today ? "is-today" : "", d < today ? "is-before" : "", !list.length ? "is-empty" : ""].join(" ");
       return (
         '<button type="button" class="' + cls + '" data-act="classes-day" data-id="' + d + '" aria-pressed="' + (d === selectedDate) +
-        '"><span>' + WEEKDAYS[i] + "</span><b>" + d.slice(-2) + "</b>" + plural(list.length, "clase", "clases") + "</button>"
+        '"><span>' + WEEKDAYS[i] + "</span><b>" + d.slice(-2) + "</b><small>" + plural(list.length, "clase", "clases") + "</small>" +
+        (mine ? '<i class="day-mark" title="Tienes una reserva"></i>' : "") + "</button>"
       );
     })
     .join("");
@@ -56,22 +72,21 @@ function renderWeek() {
 
 function memberButtons(c) {
   const booking = myClassBooking(c.id);
-  if (classEnd(c).getTime() <= Date.now()) return '<span class="pill neutral">Finalizada</span>';
+  if (classEnd(c).getTime() <= Date.now()) return '<span class="class-state">Finalizada</span>';
   if (booking) {
-    return (
-      '<span class="pill">✓ Reservada</span>' +
-      (classStarted(c) ? "" : '<button class="btn light" data-act="class-cancel" data-id="' + esc(c.id) + '">Cancelar reserva</button>')
-    );
+    return classStarted(c)
+      ? '<span class="class-state is-live">● En curso</span>'
+      : '<button class="btn light small" data-act="class-cancel" data-id="' + esc(c.id) + '">Cancelar reserva</button>';
   }
-  if (classStarted(c)) return '<span class="pill neutral">En curso</span>';
-  if (!spotsLeft(c)) return '<span class="pill red">Sin cupos</span>';
-  return '<button class="btn" data-act="class-book" data-id="' + esc(c.id) + '">Reservar</button>';
+  if (classStarted(c)) return '<span class="class-state is-live">● En curso</span>';
+  if (!spotsLeft(c)) return '<span class="class-state is-full">Sin cupos</span>';
+  return '<button class="btn small class-book" data-act="class-book" data-id="' + esc(c.id) + '">Reservar</button>';
 }
 
 function trainerButtons(c) {
   const n = bookingsOfClass(c.id).length;
   return (
-    '<button class="btn light" data-act="class-attendees" data-id="' + esc(c.id) + '">Asistentes (' + n + ")</button>" +
+    '<button class="btn light small" data-act="class-attendees" data-id="' + esc(c.id) + '">Asistentes (' + n + ")</button>" +
     '<button class="link" data-act="class-edit" data-id="' + esc(c.id) + '">Editar</button>' +
     '<button class="link danger" data-act="class-delete" data-id="' + esc(c.id) + '">Eliminar</button>'
   );
@@ -79,48 +94,83 @@ function trainerButtons(c) {
 
 function classCard(c) {
   const coach = trainerById(c.trainerId);
+  const look = classLook(c.name);
   const capacity = Number(c.capacity || 0);
   const booked = Math.min(capacity, Number(c.booked || 0));
   const pct = capacity ? Math.round((booked / capacity) * 100) : 0;
   const left = spotsLeft(c);
   const ended = classEnd(c).getTime() <= Date.now();
+  const level = !left ? "full" : left / Math.max(1, capacity) <= 0.25 ? "low" : "ok";
   const flags = [ended ? "is-past" : "", isMember() && myClassBooking(c.id) ? "is-booked" : "", !left ? "is-full" : ""].join(" ");
+  const spots = !left ? "Clase llena" : level === "low" ? "¡Quedan " + left + "!" : plural(left, "cupo libre", "cupos libres");
   return (
-    '<article class="class-card ' + flags + '"><div class="class-time"><b>' + esc(c.time) + "</b><small>" + esc(endTime(c)) +
-    "</small></div>" +
-    '<div class="class-info"><h3>' + esc(c.name) + "</h3><small>" +
-    esc([c.place || "Linefit", coach ? "con " + coach.name : "", c.duration + " min"].filter(Boolean).join(" · ")) + "</small>" +
+    '<article class="class-card ' + flags + '" style="--tc:' + look.color + '">' +
+    '<div class="class-time"><b>' + esc(c.time) + "</b><small>" + esc(endTime(c)) + "</small></div>" +
+    '<div class="class-info">' +
+    '<div class="class-title"><h3>' + esc(c.name) + '</h3><span class="class-tag">' + esc(look.tag) + "</span>" +
+    (isMember() && myClassBooking(c.id) ? '<span class="class-mine">✓ Reservada</span>' : "") + "</div>" +
+    '<div class="class-meta">' +
+    (coach ? '<span class="class-coach"><i>' + esc(initials(coach.name)) + "</i>" + esc(shortName(coach.name)) + "</span>" : "") +
+    "<span>" + ICON.pin + esc(c.place || "Linefit") + "</span>" +
+    "<span>" + ICON.clock + esc(c.duration) + " min</span>" +
+    "</div>" +
     (c.description ? '<p class="class-description">' + esc(c.description) + "</p>" : "") +
-    '<div class="capacity" title="' + booked + " de " + capacity + ' cupos ocupados"><div class="bar"><i style="width:' + pct + '%"></i></div><span>' +
-    (left ? plural(left, "cupo libre", "cupos libres") : "Clase llena") + " · " + booked + "/" + capacity + "</span></div></div>" +
-    '<div class="class-actions">' + (isTrainer() ? trainerButtons(c) : memberButtons(c)) + "</div></article>"
+    '<div class="class-foot">' +
+    '<div class="capacity cap-' + level + '" title="' + booked + " de " + capacity + ' cupos ocupados"><div class="bar"><i style="width:' + pct + '%"></i></div>' +
+    "<span><b>" + esc(spots) + "</b> · " + booked + "/" + capacity + "</span></div>" +
+    '<div class="class-actions">' + (isTrainer() ? trainerButtons(c) : memberButtons(c)) + "</div>" +
+    "</div></div></article>"
   );
 }
 
 function renderDay() {
   const items = state.groupClasses.filter((c) => c.date === selectedDate).sort(byStart);
-  $("classes-day-title").textContent = selectedDate === dateISO() ? "Clases de hoy" : "Clases del día";
-  $("classes-day-date").textContent = capitalize(prettyDate(selectedDate));
+  $("classes-day-title").textContent = selectedDate === dateISO() ? "Clases de hoy" : capitalize(prettyDate(selectedDate, { weekday: "long" }));
+  $("classes-day-date").textContent = capitalize(prettyDate(selectedDate, { day: "numeric", month: "long" }));
   $("classes-day-count").textContent = plural(items.length, "clase", "clases");
-  $("classes-list").innerHTML = items.length
-    ? items.map(classCard).join("")
-    : '<p class="empty">' + (isTrainer() ? "No hay clases este día. Crea una con “＋ Nueva clase”." : "No hay clases programadas este día.") + "</p>";
+  if (!items.length) {
+    $("classes-list").innerHTML =
+      '<div class="classes-empty"><b>Sin clases este día</b><p>' +
+      (isTrainer() ? "Crea una con “＋ Nueva clase” o carga el horario del gimnasio." : "Elige otro día de la semana para ver sus clases.") + "</p></div>";
+    return;
+  }
+  const parts = [
+    ["Mañana", items.filter((c) => c.time < "14:00")],
+    ["Tarde", items.filter((c) => c.time >= "14:00")],
+  ].filter(([, list]) => list.length);
+  $("classes-list").innerHTML = parts
+    .map(
+      ([label, list]) =>
+        '<h3 class="class-part"><span>' + label + "</span><small>" + plural(list.length, "clase", "clases") + "</small></h3>" +
+        list.map(classCard).join(""),
+    )
+    .join("");
 }
 
 function renderMine() {
   if (!isMember()) return;
   const list = myUpcomingClasses();
   $("my-classes").innerHTML = list.length
-    ? list
-        .map(
-          ({ cls }) =>
-            '<div class="planitem"><div><b>' + esc(cls.name) + "</b><small>" + esc(capitalize(shortDate(cls.date)) + " · " + (cls.place || "Linefit")) +
-            '</small></div><div class="row"><span class="time">' + esc(cls.time) + "</span>" +
-            (classStarted(cls) ? '<span class="pill neutral">En curso</span>' : '<button class="link danger" data-act="class-cancel" data-id="' + esc(cls.id) + '">Cancelar</button>') +
-            "</div></div>",
-        )
-        .join("")
-    : '<p class="empty">Aún no tienes clases reservadas. Elige un día y reserva tu cupo.</p>';
+    ? '<div class="my-classes-head"><h2>Mis reservas</h2><span>' + plural(list.length, "clase", "clases") +
+      " · puedes cancelar hasta que empiece</span></div>" +
+      '<div class="my-classes-row">' +
+      list
+        .map(({ cls }) => {
+          const look = classLook(cls.name);
+          return (
+            '<div class="ticket" style="--tc:' + look.color + '"><div class="ticket-when"><b>' + esc(cls.time) + "</b><small>" +
+            esc(capitalize(shortDate(cls.date).replace(/[.,]/g, ""))) + '</small></div><div class="ticket-info"><b>' + esc(cls.name) +
+            "</b><small>" + esc(cls.place || "Linefit") + "</small></div>" +
+            (classStarted(cls)
+              ? '<span class="class-state is-live">● En curso</span>'
+              : '<button class="ticket-cancel" data-act="class-cancel" data-id="' + esc(cls.id) + '" aria-label="Cancelar reserva de ' + esc(cls.name) + '">✕</button>') +
+            "</div>"
+          );
+        })
+        .join("") +
+      "</div>"
+    : '<div class="my-classes-empty"><span class="my-classes-icon" aria-hidden="true">🎟</span><div><b>Aún no tienes reservas</b>' +
+      "<small>Elige un día y toca <em>Reservar</em> en la clase que quieras.</small></div></div>";
 }
 
 function render() {
@@ -230,7 +280,7 @@ function scheduleClasses(start, weeks, trainerId) {
       const c = { date, time, duration: CLASS_TYPES[name].duration };
       if (classStart(c).getTime() <= Date.now() || exists.has(name.toLowerCase() + "|" + date + "|" + time)) return;
       out.push({
-        id: uid(), seriesId: weeks > 1 ? series[i] : null, trainerId, name, description: "", date, time, ...CLASS_TYPES[name],
+        id: uid(), seriesId: weeks > 1 ? series[i] : null, trainerId, name, description: "", date, time, ...classDefaults(name),
         booked: 0, createdAt: Date.now(),
       });
     });

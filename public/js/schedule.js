@@ -2,15 +2,15 @@
 // Días: 0 = lunes … 5 = sábado. Se usa en la demostración y para cargarlo de una vez
 // desde el portal del entrenador (Clases → Cargar horario del gimnasio).
 
-/** Duración, cupo y sala por defecto de cada clase (el entrenador puede editarlos después). */
+/** Duración, cupo, sala, etiqueta y color de cada clase (duración, cupo y sala se pueden editar después). */
 export const CLASS_TYPES = {
-  "Energy Cycling": { duration: 45, capacity: 20, place: "Sala cycling" },
-  GAP: { duration: 45, capacity: 25, place: "Sala de clases" },
-  "Cross Training": { duration: 45, capacity: 20, place: "Zona funcional" },
-  "Body Pump": { duration: 45, capacity: 25, place: "Sala de clases" },
-  Zumba: { duration: 45, capacity: 30, place: "Sala de clases" },
-  HIIT: { duration: 45, capacity: 20, place: "Zona funcional" },
-  Yoga: { duration: 60, capacity: 20, place: "Sala de clases" },
+  "Energy Cycling": { duration: 45, capacity: 20, place: "Sala cycling", tag: "Cardio", color: "#ff7a1a" },
+  GAP: { duration: 45, capacity: 25, place: "Sala de clases", tag: "Tonificación", color: "#ec4899" },
+  "Cross Training": { duration: 45, capacity: 20, place: "Zona funcional", tag: "Funcional", color: "#ef4444" },
+  "Body Pump": { duration: 45, capacity: 25, place: "Sala de clases", tag: "Fuerza", color: "#8b5cf6" },
+  Zumba: { duration: 45, capacity: 30, place: "Sala de clases", tag: "Baile", color: "#facc15" },
+  HIIT: { duration: 45, capacity: 20, place: "Zona funcional", tag: "Alta intensidad", color: "#f97316" },
+  Yoga: { duration: 60, capacity: 20, place: "Sala de clases", tag: "Movilidad", color: "#14b8a6" },
 };
 
 const EC = "Energy Cycling";
@@ -33,3 +33,9 @@ export const GYM_SCHEDULE = [
   [0, "20:00", "Body Pump"], [2, "20:00", "Body Pump"], [4, "20:00", EC],
   [0, "20:15", EC], [1, "20:15", EC], [2, "20:15", EC], [3, "20:15", EC],
 ];
+
+/** Datos que se guardan en la clase (sin etiqueta ni color, que son solo visuales). */
+export const classDefaults = (name) => {
+  const { duration, capacity, place } = CLASS_TYPES[name] || {};
+  return { duration, capacity, place };
+};

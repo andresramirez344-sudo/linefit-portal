@@ -1,6 +1,6 @@
 // Datos de ejemplo del modo demostración. No se usan con Supabase.
 import { dateISO, daysAgoISO, weekStartISO } from "./util.js";
-import { GYM_SCHEDULE, CLASS_TYPES } from "./schedule.js";
+import { GYM_SCHEDULE, classDefaults } from "./schedule.js";
 
 const DAY = 86400000;
 const month = (y, m) => new Date(y, m - 1, 5, 12).getTime();
@@ -39,7 +39,7 @@ function demoClasses(now) {
       const id = "g" + week + "-" + i;
       groupClasses.push({
         id, seriesId: "serie-" + i, trainerId: COACH[name] || "t1", name, date: plusDays(weekStartISO(), week * 7 + day), time,
-        ...CLASS_TYPES[name], description: "", booked: 0, createdAt: now,
+        ...classDefaults(name), description: "", booked: 0, createdAt: now,
       });
       // Algunos socios ya reservaron.
       ["m2", "m3", "m5"].slice(0, (i + week) % 4).forEach((memberId) => classBookings.push({ id: id + "-" + memberId, classId: id, memberId, createdAt: now }));

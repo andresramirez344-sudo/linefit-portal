@@ -7047,3 +7047,549 @@ button.evw-slot::after {
     font-size: 11.5px;
   }
 }
+
+/* ---- Clases grupales: diseño 2 ---- */
+#page-clases .pagehead {
+  margin-bottom: 18px;
+}
+.classes-week-card {
+  padding-top: 16px;
+}
+.classes-weekhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px 14px;
+  text-align: center;
+}
+.classes-weekhead h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.classes-weekhead .sub {
+  font-size: 12.5px;
+}
+.classes-arrow {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid #333;
+  background: #1b1b1b;
+  color: var(--ink);
+  font: 700 22px/1 inherit;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.classes-arrow:hover {
+  background: #242424;
+  border-color: #4a4a4a;
+}
+#classes-dayrow {
+  gap: 6px;
+  padding-bottom: 16px;
+}
+#classes-dayrow .day {
+  position: relative;
+  padding: 10px 2px 9px;
+  border-radius: 14px;
+  border: 1px solid #2c2c2c;
+  background: #141414;
+  color: #9a9a9a;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.15s;
+}
+#classes-dayrow .day b {
+  margin: 4px 0 3px;
+  font-size: 19px;
+  letter-spacing: 0;
+}
+#classes-dayrow .day small {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #7c7c7c;
+  white-space: nowrap;
+}
+#classes-dayrow .day.done {
+  background: #171717;
+  border-color: #333;
+  color: #bdbdbd;
+}
+#classes-dayrow .day.done small {
+  color: #9a9a9a;
+}
+#classes-dayrow .day.is-before:not(.today) {
+  opacity: 0.45;
+}
+#classes-dayrow .day.is-empty:not(.today) b {
+  color: #6f6f6f;
+}
+#classes-dayrow .day.is-today:not(.today) {
+  border-color: var(--red);
+  color: #ff8a90;
+}
+#classes-dayrow .day.today {
+  background: linear-gradient(180deg, #ff3b47, #c81d28);
+  border-color: #ff4b56;
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(229, 36, 48, 0.35);
+  transform: translateY(-1px);
+}
+#classes-dayrow .day.today small {
+  color: rgba(255, 255, 255, 0.85);
+}
+#classes-dayrow .day.has-booking {
+  box-shadow: none;
+}
+#classes-dayrow .day.today.has-booking {
+  box-shadow: 0 8px 22px rgba(229, 36, 48, 0.35);
+}
+.day-mark {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 16px;
+  height: 3px;
+  margin-left: -8px;
+  border-radius: 3px;
+  background: #32c579;
+}
+#classes-dayrow .day.has-booking {
+  padding-bottom: 12px;
+}
+#classes-dayrow .day.today .day-mark {
+  background: #fff;
+}
+.class-mine {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #4fd890;
+  background: rgba(50, 197, 121, 0.12);
+  border: 1px solid rgba(50, 197, 121, 0.35);
+}
+.classes-dayhead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 2px 6px;
+}
+.classes-dayhead h2 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: -0.01em;
+}
+.classes-dayhead .sub {
+  font-size: 13px;
+}
+#page-clases .class-list {
+  padding: 0;
+  gap: 10px;
+}
+.class-part {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 2px 2px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8d8d8d;
+}
+.class-part::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #262626;
+}
+.class-part small {
+  order: 2;
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+  color: #6c6c6c;
+}
+.class-part::after {
+  order: 3;
+}
+#page-clases .class-card {
+  position: relative;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  padding: 14px 16px 14px 18px;
+  border: 1px solid #262626;
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tc) 13%, transparent) 0%, transparent 55%),
+    #141414;
+  overflow: hidden;
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+}
+#page-clases .class-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--tc);
+}
+#page-clases .class-card:hover {
+  border-color: #3a3a3a;
+}
+#page-clases .class-card.is-booked {
+  border-color: #1f5a3c;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(50, 197, 121, 0.14) 0%, transparent 55%),
+    #131816;
+}
+#page-clases .class-card.is-past {
+  opacity: 0.5;
+}
+#page-clases .class-time {
+  align-content: center;
+  gap: 2px;
+  border-right: 1px solid #2a2a2a;
+  padding-right: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#page-clases .class-time b {
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+#page-clases .class-time small {
+  font-size: 12px;
+  color: #7f7f7f;
+}
+.class-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+}
+#page-clases .class-info h3 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.class-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--tc);
+  background: color-mix(in srgb, var(--tc) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tc) 30%, transparent);
+}
+.class-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 14px;
+  margin-top: 7px;
+  font-size: 12.5px;
+  color: #a5a5a5;
+}
+.class-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.class-meta svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #7d7d7d;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.class-coach i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #2a2a2a;
+  color: #e6e6e6;
+  font-size: 8.5px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.class-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+#page-clases .capacity {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+}
+#page-clases .capacity .bar {
+  width: 100%;
+  max-width: 220px;
+  height: 5px;
+}
+#page-clases .capacity span {
+  color: #8a8a8a;
+  white-space: nowrap;
+}
+#page-clases .capacity span b {
+  color: #cfcfcf;
+  font-weight: 700;
+}
+#page-clases .capacity.cap-low .bar i {
+  background: #f5a524;
+}
+#page-clases .capacity.cap-low span b {
+  color: #f5c06a;
+}
+#page-clases .capacity.cap-full .bar i {
+  background: var(--red);
+}
+#page-clases .capacity.cap-full span b {
+  color: #ff7a82;
+}
+#page-clases .class-actions {
+  flex: none;
+  gap: 8px 10px;
+}
+.class-book {
+  min-width: 112px;
+  padding-left: 18px;
+  padding-right: 18px;
+}
+.class-state {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #8a8a8a;
+  white-space: nowrap;
+}
+.class-state.is-ok {
+  color: #4fd890;
+}
+.class-state.is-live {
+  color: #f5c06a;
+}
+.class-state.is-full {
+  color: #ff7a82;
+}
+.classes-empty {
+  padding: 28px 20px;
+  border: 1px dashed #2f2f2f;
+  border-radius: 18px;
+  text-align: center;
+  color: var(--muted);
+}
+.classes-empty b {
+  color: var(--ink);
+}
+.classes-empty p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+/* Mis reservas */
+.my-classes {
+  margin-bottom: 14px;
+}
+.my-classes-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid #262626;
+  border-radius: 16px;
+  background: #121212;
+}
+.my-classes-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #1d1d1d;
+  font-size: 18px;
+}
+.my-classes-empty b {
+  display: block;
+  font-size: 14px;
+}
+.my-classes-empty small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.my-classes-empty em {
+  font-style: normal;
+  color: #ff8a90;
+  font-weight: 700;
+}
+.my-classes-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0 2px 10px;
+}
+.my-classes-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.my-classes-head span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.my-classes-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(240px, 300px);
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.ticket {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 16px;
+  border: 1px solid #1f5a3c;
+  background:
+    radial-gradient(120% 160% at 0% 0%, rgba(50, 197, 121, 0.14), transparent 60%),
+    #131816;
+  border-left: 4px solid var(--tc);
+}
+.ticket-when {
+  display: grid;
+  text-align: center;
+  padding-right: 12px;
+  border-right: 1px dashed #2d4a3a;
+}
+.ticket-when b {
+  font-size: 16px;
+}
+.ticket-when small {
+  font-size: 11px;
+  color: #9ad9b6;
+  white-space: nowrap;
+}
+.ticket-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.ticket-info b {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ticket-info small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ticket-cancel {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid #333;
+  background: #1a1a1a;
+  color: #bbb;
+  cursor: pointer;
+}
+.ticket-cancel:hover {
+  color: #fff;
+  border-color: var(--red);
+  background: #2a1214;
+}
+@media (max-width: 720px) {
+  .classes-weekhead {
+    padding: 0 12px 12px;
+  }
+  #classes-dayrow {
+    gap: 4px;
+  }
+  #classes-dayrow .day {
+    padding: 9px 0 8px;
+    border-radius: 12px;
+    font-size: 9px;
+  }
+  #classes-dayrow .day b {
+    font-size: 17px;
+  }
+  #classes-dayrow .day small {
+    font-size: 8.5px;
+  }
+  .classes-dayhead {
+    margin-top: 20px;
+  }
+  .classes-dayhead h2 {
+    font-size: 19px;
+  }
+  #page-clases .class-card {
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 12px;
+    padding: 13px 13px 13px 15px;
+  }
+  #page-clases .class-time b {
+    font-size: 17px;
+  }
+  #page-clases .class-time {
+    padding-right: 10px;
+  }
+  #page-clases .class-info h3 {
+    font-size: 16px;
+  }
+  .class-meta {
+    gap: 4px 11px;
+    font-size: 12px;
+  }
+  #page-clases .class-actions {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+  #page-clases .class-actions .btn {
+    flex: none;
+  }
+  .class-book {
+    min-width: 96px;
+  }
+  .my-classes-row {
+    grid-auto-columns: minmax(250px, 86%);
+  }
+}

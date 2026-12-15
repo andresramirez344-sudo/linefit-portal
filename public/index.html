@@ -812,41 +812,31 @@
                 <h1>Clases</h1>
                 <p id="classes-description">Revisa el horario de la semana y reserva tu cupo.</p>
               </div>
-              <div class="actions">
-                <button class="btn light" data-act="classes-week" data-id="-1">← Semana anterior</button
-                ><button class="btn light trainer-only" data-act="class-schedule">📋 Cargar horario</button
-                ><button class="btn trainer-only" data-act="class-new">＋ Nueva clase</button>
+              <div class="actions trainer-only">
+                <button class="btn light" data-act="class-schedule">📋 Cargar horario</button
+                ><button class="btn" data-act="class-new">＋ Nueva clase</button>
               </div>
             </div>
-            <div class="card member-only my-classes-card">
-              <div class="cardhead">
-                <div>
-                  <h2>Mis reservas</h2>
-                  <span class="sub">Puedes cancelar hasta que empiece la clase</span>
-                </div>
-              </div>
-              <div class="planitems" id="my-classes"></div>
-            </div>
-            <div class="card">
-              <div class="cardhead">
+            <div class="member-only my-classes" id="my-classes" aria-label="Mis reservas"></div>
+            <div class="card classes-week-card">
+              <div class="classes-weekhead">
+                <button class="classes-arrow" data-act="classes-week" data-id="-1" aria-label="Semana anterior">‹</button>
                 <div>
                   <h2 id="classes-week-title">Semana actual</h2>
                   <span class="sub" id="classes-month"></span>
                 </div>
-                <button class="link" data-act="classes-week" data-id="1">Semana siguiente →</button>
+                <button class="classes-arrow" data-act="classes-week" data-id="1" aria-label="Semana siguiente">›</button>
               </div>
               <div class="dayrow" id="classes-dayrow"></div>
             </div>
-            <div class="card" style="margin-top: 17px">
-              <div class="cardhead">
-                <div>
-                  <h2 id="classes-day-title">Clases de hoy</h2>
-                  <span class="sub" id="classes-day-date"></span>
-                </div>
-                <span class="pill red" id="classes-day-count"></span>
+            <div class="classes-dayhead">
+              <div>
+                <h2 id="classes-day-title">Clases de hoy</h2>
+                <span class="sub" id="classes-day-date"></span>
               </div>
-              <div class="class-list" id="classes-list"></div>
+              <span class="pill red" id="classes-day-count"></span>
             </div>
+            <div class="class-list" id="classes-list"></div>
           </section>
         </div>
       </main>
