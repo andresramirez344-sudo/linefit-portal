@@ -65,7 +65,10 @@ const PRESCRIPTION =
   '<div class="rx"><small>Series</small><b>3</b><span>bloques</span></div>' +
   '<div class="rx"><small>Repeticiones</small><b>8–12</b><span>por serie</span></div>' +
   rpeBlock(RPE_RANGE) +
-  '<button class="member-rest" data-act="routine-rest"><span class="rest-fill" aria-hidden="true"></span><span class="rest-text">◷ &nbsp; Iniciar descanso · 2:30</span></button></div>';
+  "</div>";
+
+const REST_BUTTON =
+  '<button class="member-rest" data-act="routine-rest"><span class="rest-fill" aria-hidden="true"></span><span class="rest-text">◷ &nbsp; Iniciar descanso · 2:30</span></button>';
 
 let memberDay = 0;
 let memberDayRoutine = null;
@@ -208,6 +211,7 @@ function setsBlock(name) {
           "</span></div>",
       )
       .join("") +
+    REST_BUTTON +
     "</div>"
   );
 }

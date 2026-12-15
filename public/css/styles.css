@@ -6308,3 +6308,11 @@ textarea {
     flex-grow: 1.7;
   }
 }
+/* Descanso debajo del registro: anotar la serie y luego descansar */
+.member-log .member-rest {
+  display: block;
+  margin-top: 12px;
+}
+.member-prescription .rpe-help:last-child {
+  margin-bottom: 0;
+}
