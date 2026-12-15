@@ -1,6 +1,6 @@
 // Service worker de Linefit: permite abrir la app sin conexión y cargarla más rápido.
 // Cambia VERSION en cada publicación para que los teléfonos descarguen la nueva versión.
-const VERSION = "linefit-v5";
+const VERSION = "linefit-v6";
 
 const SHELL = [
   "./",
@@ -28,6 +28,7 @@ const SHELL = [
   "js/vendor/supabase.js",
   "assets/img/logo.jpg",
   "assets/img/fondo-gimnasio.jpg",
+  "assets/img/hero-torso.jpg",
   "assets/img/card-members.jpg",
   "assets/img/card-routines.jpg",
   "assets/img/card-workouts.jpg",

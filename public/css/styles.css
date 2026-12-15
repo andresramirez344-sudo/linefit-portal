@@ -5554,25 +5554,17 @@ textarea {
 /* Tarjeta de la sesión del socio con foto del gimnasio de fondo */
 .member-workout-hero {
   background:
-    linear-gradient(90deg, rgba(12, 8, 9, 0.94) 0%, rgba(12, 8, 9, 0.72) 45%, rgba(12, 8, 9, 0.15) 100%),
-    linear-gradient(0deg, rgba(10, 10, 10, 0.85) 0%, transparent 55%),
-    url("../assets/img/fondo-gimnasio.jpg") 78% 35% / cover no-repeat,
-    #151515;
+    linear-gradient(90deg, rgba(16, 13, 14, 0.92) 0%, rgba(16, 13, 14, 0.55) 40%, rgba(16, 13, 14, 0) 70%),
+    linear-gradient(0deg, rgba(16, 13, 14, 0.8) 0%, transparent 45%),
+    url("../assets/img/hero-torso.jpg") right center / auto 100% no-repeat,
+    #100d0e;
   border-color: #5a2328;
 }
 .member-workout-hero h2,
 .member-workout-hero p {
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
 }
-@media (min-width: 721px) {
-  .member-workout-hero {
-    background-position:
-      0 0,
-      0 0,
-      right 30%,
-      0 0;
-  }
-}
+
 
 /* --- "Lo que te toca hoy": indicaciones del ejercicio --- */
 .member-prescription {
@@ -5837,4 +5829,13 @@ textarea {
 }
 .rpe-ends {
   display: none;
+}
+@media (min-width: 721px) {
+  .member-workout-hero {
+    background-position:
+      0 0,
+      0 0,
+      right 90px center,
+      0 0;
+  }
 }
