@@ -6316,3 +6316,21 @@ textarea {
 .member-prescription .rpe-help:last-child {
   margin-bottom: 0;
 }
+/* Números de las series con el rojo de la marca; lo de la última vez más legible */
+.member-set-num b {
+  background: linear-gradient(145deg, #ed2634, #8e141d);
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(237, 38, 52, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.member-set:focus-within .member-set-num b {
+  box-shadow: 0 0 0 3px color-mix(in srgb, #ed2634 30%, transparent), 0 4px 12px rgba(237, 38, 52, 0.35);
+}
+.member-set-num small {
+  color: #b5b5b5;
+}
+.member-set.is-filled .member-set-num b {
+  background: linear-gradient(145deg, #2fbf78, #17633e);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(47, 191, 120, 0.28);
+}
