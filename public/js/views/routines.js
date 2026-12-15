@@ -169,6 +169,7 @@ function renderMemberRoutine() {
     '<div class="member-workout-hero"><div class="member-workout-main"><span class="member-workout-kicker">Sesión ' + (memberDay + 1) + " de " + days.length +
     '</span><h2 class="member-workout-title">' + esc(title.toUpperCase()) + "</h2>" +
     '<p class="member-workout-slogan">Rutina ' + esc((r.category || "general").toLowerCase()) + " / " + plural(days.length, "día", "días") + "</p>" +
+    '<p class="member-workout-block"><span aria-hidden="true">◫</span> Bloque de adaptación · <b>4–6 semanas</b></p>' +
     '<div class="member-workout-chips"><span>◷ ' + Math.max(30, day.exercises.length * 10) + " min</span><span>" + plural(day.exercises.length, "ejercicio", "ejercicios") +
     '</span><span class="chip-rpe">RPE ' + RPE_RANGE.join("–") + "</span></div></div>" +
     '<div class="member-progress-ring is-empty" id="member-progress-ring" style="--p:0"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="ring-fill" cx="22" cy="22" r="19" pathLength="100"/></svg>' +
