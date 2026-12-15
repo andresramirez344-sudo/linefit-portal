@@ -6308,10 +6308,83 @@ textarea {
     flex-grow: 1.7;
   }
 }
-/* Descanso debajo del registro: anotar la serie y luego descansar */
+/* Descanso debajo del registro: elegir tiempo, iniciar, pausar u omitir */
+.member-rest-box {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #222;
+}
 .member-log .member-rest {
   display: block;
-  margin-top: 12px;
+  width: 100%;
+}
+.rest-options {
+  display: grid;
+  grid-template-columns: auto repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.rest-options span {
+  padding-right: 4px;
+  color: #8a8a8a;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rest-options button {
+  height: 36px;
+  border: 1px solid #333;
+  border-radius: 10px;
+  background: #0b0b0b;
+  color: #bdbdbd;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+}
+.rest-options button[aria-pressed="true"] {
+  border-color: #ed2634;
+  background: color-mix(in srgb, #ed2634 18%, #0b0b0b);
+  color: #fff;
+}
+.rest-options button:disabled {
+  opacity: 0.45;
+}
+.rest-options button[aria-pressed="true"]:disabled {
+  opacity: 1;
+}
+.rest-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.rest-controls button {
+  min-height: 44px;
+  border: 1px solid #3a3a3a;
+  border-radius: 12px;
+  background: #1d1d1d;
+  color: #f2f2f2;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+}
+.member-rest-box.is-paused .rest-controls button:first-child {
+  border-color: #2fbf78;
+  background: #10261b;
+  color: #61dda3;
+}
+.member-rest-box.is-paused .member-rest .rest-fill {
+  background: linear-gradient(90deg, #5a2a2e, #7a2f35);
+}
+@media (max-width: 380px) {
+  .rest-options {
+    gap: 4px;
+  }
+  .rest-options button {
+    font-size: 13px;
+  }
 }
 .member-prescription .rpe-help:last-child {
   margin-bottom: 0;

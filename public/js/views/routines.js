@@ -1,6 +1,6 @@
 // Rutinas: plantillas del entrenador y vista guiada "Mi entrenamiento" del socio (con registro de series).
 import { $, esc, uid, plural, toast, dateISO, prettyDate } from "../util.js";
-import { state, save, saveMany, remove } from "../store.js";
+import { state, save, saveMany, remove, prefs, savePrefs } from "../store.js";
 import {
   isMember,
   currentMember,
@@ -60,15 +60,28 @@ function rpeBlock([min, max]) {
 
 const PRESCRIPTION =
   '<div class="member-prescription"><div class="prescription-head"><span class="prescription-label">Lo que te toca hoy</span>' +
-  '<span class="prescription-tag">◷ Descanso 2:30</span></div>' +
+  '<span class="prescription-tag">◷ Sugerido 2:30</span></div>' +
   '<div class="prescription-values">' +
   '<div class="rx"><small>Series</small><b>3</b><span>bloques</span></div>' +
   '<div class="rx"><small>Repeticiones</small><b>8–12</b><span>por serie</span></div>' +
   rpeBlock(RPE_RANGE) +
   "</div>";
 
-const REST_BUTTON =
-  '<button class="member-rest" data-act="routine-rest"><span class="rest-fill" aria-hidden="true"></span><span class="rest-text">◷ &nbsp; Iniciar descanso · 2:30</span></button>';
+/** Tiempos de descanso que el socio puede elegir (segundos). 2:30 es lo sugerido. */
+const REST_OPTIONS = [90, 120, 150, 180];
+const REST_DEFAULT = 150;
+const mmss = (sec) => Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+const restChoice = () => (REST_OPTIONS.includes(prefs.restSeconds) ? prefs.restSeconds : REST_DEFAULT);
+
+function restBlock() {
+  const sel = restChoice();
+  return (
+    '<div class="member-rest-box"><div class="rest-options" role="group" aria-label="Tiempo de descanso"><span>Descanso</span>' +
+    REST_OPTIONS.map((v) => '<button type="button" data-act="routine-rest-time" data-id="' + v + '" aria-pressed="' + (v === sel) + '">' + mmss(v) + "</button>").join("") +
+    '</div><button type="button" class="member-rest" data-act="routine-rest"><span class="rest-fill" aria-hidden="true"></span><span class="rest-text">◷ &nbsp; Iniciar descanso · ' + mmss(sel) + "</span></button>" +
+    '<div class="rest-controls hidden"><button type="button" data-act="routine-rest-pause">⏸ &nbsp;Pausar</button><button type="button" data-act="routine-rest-skip">⏭ &nbsp;Omitir</button></div></div>'
+  );
+}
 
 let memberDay = 0;
 let memberDayRoutine = null;
@@ -150,6 +163,7 @@ function renderMemberRoutine() {
   renderedKey = key;
   for (const t of restTimers) clearInterval(t);
   restTimers.clear();
+  restState.clear();
   const title = day.name.replace(/^Día \d+ · /i, "") || day.name;
   holder.innerHTML =
     '<div class="member-workout-hero"><div class="member-workout-main"><span class="member-workout-kicker">Sesión ' + (memberDay + 1) + " de " + days.length +
@@ -211,7 +225,7 @@ function setsBlock(name) {
           "</span></div>",
       )
       .join("") +
-    REST_BUTTON +
+    restBlock() +
     "</div>"
   );
 }
@@ -259,6 +273,46 @@ async function saveMemberSession(button) {
   savedCount++;
   rerender();
   toast("Sesión guardada" + (rewards.length ? " · " + rewards.join(" ") + " Fitcoins" : "") + " 💪");
+}
+
+/** Estado de cada contador de descanso en marcha o en pausa. */
+const restState = new Map();
+
+function paintRest(box) {
+  const st = restState.get(box);
+  box.querySelector(".rest-text").textContent = (st.timer ? "◷  Descanso · " : "⏸  En pausa · ") + mmss(Math.max(st.left, 0));
+  box.querySelector(".rest-fill").style.width = Math.round(((st.total - Math.max(st.left, 0)) / st.total) * 100) + "%";
+}
+
+function runRest(box) {
+  const st = restState.get(box);
+  const tick = () => {
+    paintRest(box);
+    if (st.left-- <= 0) {
+      stopRest(box);
+      navigator.vibrate?.(300);
+      toast("¡Descanso terminado! A la siguiente serie 💪");
+    }
+  };
+  st.timer = setInterval(tick, 1000);
+  restTimers.add(st.timer);
+  tick();
+}
+
+function stopRest(box) {
+  const st = restState.get(box);
+  if (!st) return;
+  clearInterval(st.timer);
+  restTimers.delete(st.timer);
+  restState.delete(box);
+  box.classList.remove("is-running", "is-paused");
+  const btn = box.querySelector(".member-rest");
+  btn.disabled = false;
+  box.querySelector(".rest-text").textContent = "◷  Iniciar descanso · " + mmss(restChoice());
+  box.querySelector(".rest-fill").style.width = "0";
+  box.querySelector(".rest-controls").classList.add("hidden");
+  box.querySelector('[data-act="routine-rest-pause"]').innerHTML = "⏸ &nbsp;Pausar";
+  box.querySelectorAll(".rest-options button").forEach((x) => (x.disabled = false));
 }
 
 /** Marca la serie como anotada cuando tiene peso y repeticiones. */
@@ -436,25 +490,45 @@ export function initRoutines() {
     },
     "routine-save": (b) => saveMemberSession(b),
     "routine-rest": (b) => {
-      if (b.disabled) return;
-      let left = 150;
+      const box = b.closest(".member-rest-box");
+      if (b.disabled || restState.has(box)) return;
+      const total = restChoice();
+      restState.set(box, { total, left: total, timer: null });
+      box.classList.add("is-running");
       b.disabled = true;
-      const tick = () => {
-        b.querySelector(".rest-text").textContent = "◷  Descanso · " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
-        b.querySelector(".rest-fill").style.width = Math.round(((150 - Math.max(left, 0)) / 150) * 100) + "%";
-        if (left-- <= 0) {
-          clearInterval(timer);
-          restTimers.delete(timer);
-          b.disabled = false;
-          b.querySelector(".rest-text").textContent = "◷  Iniciar descanso · 2:30";
-          b.querySelector(".rest-fill").style.width = "0";
-          navigator.vibrate?.(300);
-          toast("¡Descanso terminado! A la siguiente serie 💪");
-        }
-      };
-      tick();
-      const timer = setInterval(tick, 1000);
-      restTimers.add(timer);
+      box.querySelector(".rest-controls").classList.remove("hidden");
+      box.querySelectorAll(".rest-options button").forEach((x) => (x.disabled = true));
+      runRest(box);
+    },
+    "routine-rest-pause": (b) => {
+      const box = b.closest(".member-rest-box");
+      const st = restState.get(box);
+      if (!st) return;
+      if (st.timer) {
+        clearInterval(st.timer);
+        restTimers.delete(st.timer);
+        st.timer = null;
+        box.classList.add("is-paused");
+        b.innerHTML = "▶ &nbsp;Reanudar";
+        paintRest(box);
+      } else {
+        box.classList.remove("is-paused");
+        b.innerHTML = "⏸ &nbsp;Pausar";
+        runRest(box);
+      }
+    },
+    "routine-rest-skip": (b) => {
+      stopRest(b.closest(".member-rest-box"));
+      toast("Descanso omitido · ¡a la siguiente serie! 💪");
+    },
+    "routine-rest-time": (b, v) => {
+      prefs.restSeconds = Number(v);
+      savePrefs();
+      // El tiempo elegido se aplica a todos los ejercicios.
+      document.querySelectorAll(".member-rest-box").forEach((box) => {
+        box.querySelectorAll(".rest-options button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.id === v)));
+        if (!restState.has(box)) box.querySelector(".rest-text").textContent = "◷  Iniciar descanso · " + mmss(Number(v));
+      });
     },
   });
 }
