@@ -16,6 +16,22 @@ import { openModal, field, invalid } from "../modal.js";
 import { startTrainingFor } from "./training.js";
 
 // Día de la rutina que el socio está viendo.
+
+/** Indicaciones de cada ejercicio: series, repeticiones, esfuerzo (RPE) y descanso. */
+const RPE_RANGE = [7, 8];
+const PRESCRIPTION =
+  '<div class="member-prescription"><div class="prescription-head"><span class="prescription-label">Lo que te toca hoy</span>' +
+  '<span class="prescription-tag">◷ Descanso 2:30</span></div>' +
+  '<div class="prescription-values">' +
+  '<div class="rx"><small>Series</small><b>3</b><span>bloques</span></div>' +
+  '<div class="rx"><small>Repeticiones</small><b>8–12</b><span>por serie</span></div>' +
+  '<div class="rx rx-rpe"><small>RPE</small><b>' + RPE_RANGE.join("–") + '</b><span>de 10</span></div></div>' +
+  '<div class="rpe-scale" role="img" aria-label="Esfuerzo RPE ' + RPE_RANGE.join(" a ") + ' de 10">' +
+  Array.from({ length: 10 }, (_, i) => '<i class="' + (i + 1 >= RPE_RANGE[0] && i + 1 <= RPE_RANGE[1] ? "on" : i + 1 < RPE_RANGE[0] ? "low" : "") + '"></i>').join("") +
+  '</div><div class="rpe-ends"><span>Suave</span><span>Al fallo</span></div>' +
+  '<p class="rpe-help"><b>RPE ' + RPE_RANGE.join("–") + ':</b> termina cada serie sintiendo que te quedaban 2 o 3 repeticiones más. Mantén buena técnica.</p>' +
+  '<button class="member-rest" data-act="routine-rest"><span class="rest-fill" aria-hidden="true"></span><span class="rest-text">◷ &nbsp; Iniciar descanso · 2:30</span></button></div>';
+
 let memberDay = 0;
 let memberDayRoutine = null;
 const restTimers = new Set();
@@ -111,8 +127,7 @@ function renderMemberRoutine() {
           '<div class="member-exercise-details hidden"><div class="member-exercise-media"><div class="member-exercise-photo" role="img" aria-label="Zona de entrenamiento Linefit"></div>' +
           '<aside class="member-coach-tip"><b>💡 TIP DEL ENTRENADOR</b><p>Controla el movimiento y mantén una técnica estable en cada repetición.</p></aside></div>' +
           '<div class="member-approach"><b>♨ &nbsp; CALENTAMIENTO (APROXIMACIÓN)</b><span>1 × 10 reps · carga ligera</span></div>' +
-          '<div class="member-prescription"><span class="prescription-label">LO QUE TE TOCA HOY</span><div class="prescription-values"><div><b>3</b><small>series</small></div><div><b>8–12</b><small>repeticiones</small></div><div><b>RPE 7–8</b><small>esfuerzo</small></div></div>' +
-          '<p>Mantén buena técnica y usa la carga indicada en tu plan.</p><button class="member-rest" data-act="routine-rest">◷ &nbsp; Iniciar descanso · 2:30</button></div>' +
+          PRESCRIPTION +
           '<div class="member-exercise-tools"><button data-act="routine-last-time">◷ &nbsp; Última vez</button><button data-act="routine-log">✎ &nbsp; Registrar mis series</button></div>' +
           '<p class="member-last-result hidden"></p>' +
           '<button class="member-mark-done" data-act="routine-done">✓ &nbsp; Marcar ejercicio terminado</button>' +
@@ -286,12 +301,14 @@ export function initRoutines() {
       let left = 150;
       b.disabled = true;
       const tick = () => {
-        b.textContent = "◷  Descanso · " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+        b.querySelector(".rest-text").textContent = "◷  Descanso · " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+        b.querySelector(".rest-fill").style.width = Math.round(((150 - Math.max(left, 0)) / 150) * 100) + "%";
         if (left-- <= 0) {
           clearInterval(timer);
           restTimers.delete(timer);
           b.disabled = false;
-          b.textContent = "◷  Iniciar descanso · 2:30";
+          b.querySelector(".rest-text").textContent = "◷  Iniciar descanso · 2:30";
+          b.querySelector(".rest-fill").style.width = "0";
           navigator.vibrate?.(300);
           toast("¡Descanso terminado! A la siguiente serie 💪");
         }

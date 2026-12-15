@@ -5554,9 +5554,9 @@ textarea {
 /* Tarjeta de la sesión del socio con foto del gimnasio de fondo */
 .member-workout-hero {
   background:
-    linear-gradient(90deg, rgba(12, 8, 9, 0.94) 0%, rgba(12, 8, 9, 0.8) 48%, rgba(12, 8, 9, 0.35) 100%),
+    linear-gradient(90deg, rgba(12, 8, 9, 0.94) 0%, rgba(12, 8, 9, 0.72) 45%, rgba(12, 8, 9, 0.15) 100%),
     linear-gradient(0deg, rgba(10, 10, 10, 0.85) 0%, transparent 55%),
-    url("../assets/img/card-workouts.jpg") 72% 30% / cover no-repeat,
+    url("../assets/img/fondo-gimnasio.jpg") 78% 35% / cover no-repeat,
     #151515;
   border-color: #5a2328;
 }
@@ -5569,7 +5569,147 @@ textarea {
     background-position:
       0 0,
       0 0,
-      right 12%,
+      right 30%,
       0 0;
   }
+}
+
+/* --- "Lo que te toca hoy": indicaciones del ejercicio --- */
+.member-prescription {
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid #4a1d21;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(237, 38, 52, 0.18), transparent 55%),
+    linear-gradient(150deg, #1e1012, #141213);
+}
+.prescription-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.prescription-label {
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.prescription-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #d9d9d9;
+  background: #ffffff12;
+  border: 1px solid #ffffff1f;
+  border-radius: 99px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+.prescription-values {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.prescription-values .rx {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 4px 10px;
+  border: 1px solid #ffffff14;
+  border-right: 1px solid #ffffff14;
+  border-radius: 13px;
+  background: #0d0d0daa;
+  text-align: center;
+  min-width: 0;
+}
+.prescription-values .rx:last-child {
+  border: 1px solid #ffffff14;
+}
+.prescription-values .rx small {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #9a9a9a;
+}
+.prescription-values .rx b {
+  font-size: 28px;
+  line-height: 1.15;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.prescription-values .rx span {
+  font-size: 11px;
+  color: #8a8a8a;
+}
+.prescription-values .rx-rpe {
+  border-color: #6b2a30;
+  background: linear-gradient(160deg, #3a1519, #1a0f10);
+}
+.prescription-values .rx-rpe:last-child {
+  border-color: #6b2a30;
+}
+.prescription-values .rx-rpe small,
+.prescription-values .rx-rpe b {
+  color: #ff6b74;
+}
+.rpe-scale {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+}
+.rpe-scale i {
+  height: 7px;
+  border-radius: 9px;
+  background: #2b2b2b;
+}
+.rpe-scale i.low {
+  background: #4b3a3c;
+}
+.rpe-scale i.on {
+  background: var(--red);
+  box-shadow: 0 0 10px rgba(237, 38, 52, 0.55);
+}
+.rpe-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #808080;
+  margin-top: 5px;
+}
+.member-prescription p.rpe-help {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #c9c9c9;
+  margin: 12px 0 14px;
+}
+.member-prescription p.rpe-help b {
+  color: #fff;
+}
+.member-rest {
+  position: relative;
+  overflow: hidden;
+  min-height: 48px;
+  border-radius: 13px;
+  background: var(--red);
+  border-color: var(--red);
+  box-shadow: 0 8px 20px rgba(237, 38, 52, 0.28);
+  font-size: 15px;
+}
+.member-rest:disabled {
+  opacity: 1;
+  cursor: default;
+  background: #2a1416;
+  border-color: #6c3035;
+  box-shadow: none;
+  color: #fff;
+}
+.member-rest .rest-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: linear-gradient(90deg, #b81d28, var(--red));
+  transition: width 1s linear;
+}
+.member-rest .rest-text {
+  position: relative;
 }
