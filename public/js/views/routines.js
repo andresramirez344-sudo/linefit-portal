@@ -26,7 +26,7 @@ const RPE_LEVELS = [
 const rpeLevel = (n) => RPE_LEVELS.find((l) => n >= l.from && n <= l.to);
 
 /** Indicaciones de cada ejercicio: series, repeticiones, esfuerzo (RPE) y descanso. */
-const RPE_RANGE = [7, 8];
+const RPE_RANGE = [5, 6];
 
 /** Repeticiones que deberían quedar "en reserva" al terminar la serie (10 − RPE). */
 function reserve(min, max) {
