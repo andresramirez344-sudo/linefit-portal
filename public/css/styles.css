@@ -3372,7 +3372,7 @@ body {
   margin: 0 0 17px;
   position: sticky;
   top: 80px;
-  z-index: 12;
+  z-index: 9;
 }
 .community-tab {
   flex: 1;
@@ -6711,4 +6711,339 @@ textarea {
 .profile-advance .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ---- Horarios de evaluación por profesor ---- */
+.evalweek-card .cardhead {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.evalweek-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 20px 14px;
+}
+.evalweek-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.evalweek-filter .select {
+  min-width: 170px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.evalweek-scroll {
+  margin: 0 20px 14px;
+  max-height: min(70vh, 640px);
+  overflow: auto;
+  border: 1px solid #2a2a2a;
+  border-radius: 14px;
+  background: #0f0f0f;
+  overscroll-behavior: contain;
+}
+.evalweek {
+  display: grid;
+}
+.evalweek .evw-empty {
+  grid-column: 1 / -1;
+  padding: 26px 18px;
+}
+.evw-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 10px;
+  background: #161616;
+  border-bottom: 1px solid #2c2c2c;
+  border-left: 1px solid #222;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.evw-head b {
+  color: var(--ink);
+  letter-spacing: 0.05em;
+}
+.evw-head.is-today {
+  background: #2a1214;
+  color: #ffb3b7;
+}
+.evw-head.is-today b {
+  color: #fff;
+}
+.evw-corner {
+  left: 0;
+  z-index: 3;
+  border-left: 0;
+}
+.evw-time {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  align-content: start;
+  padding: 8px 8px;
+  background: #141414;
+  border-top: 1px solid #222;
+  font-variant-numeric: tabular-nums;
+}
+.evw-time b {
+  font-size: 13px;
+}
+.evw-time small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.evw-cell {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-height: 52px;
+  padding: 5px;
+  border-top: 1px solid #222;
+  border-left: 1px solid #222;
+}
+.evw-cell.is-empty {
+  background: repeating-linear-gradient(135deg, transparent 0 7px, rgba(255, 255, 255, 0.018) 7px 14px);
+}
+.evw-cell.has-free {
+  background: #121611;
+}
+.evw-slot {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 1px solid #2d3a2f;
+  border-radius: 9px;
+  background: #18211a;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.evw-slot i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c, var(--green));
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.06);
+}
+button.evw-slot:hover,
+button.evw-slot:focus-visible {
+  background: #203225;
+  border-color: #3f7a52;
+}
+button.evw-slot::after {
+  content: "＋";
+  margin-left: auto;
+  color: #7fd6a2;
+  font-weight: 800;
+}
+.evw-slot.is-busy,
+.evw-slot.is-past {
+  cursor: default;
+  border-color: #262626;
+  background: #151515;
+  color: #8a8a8a;
+  font-weight: 600;
+}
+.evw-slot.is-busy {
+  border-style: dashed;
+  line-height: 1.25;
+}
+.evw-slot.is-past i,
+.evw-slot.is-busy i {
+  opacity: 0.45;
+}
+.evw-booking {
+  font: inherit;
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  padding: 6px 8px 6px 10px;
+  border: 1px solid #5a2328;
+  border-left: 4px solid var(--c, var(--red));
+  border-radius: 9px;
+  background: #2a1316;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.evw-booking b {
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+.evw-booking small {
+  font-size: 11px;
+  color: #f0b5b9;
+}
+.evw-booking.status-realizada {
+  background: #13221a;
+  border-color: #24503a;
+  border-left-color: var(--c, var(--green));
+}
+.evw-booking.status-realizada small {
+  color: #9ad9b6;
+}
+.evw-booking.status-ausente {
+  background: #1a1a1a;
+  border-color: #333;
+  opacity: 0.75;
+}
+.evw-booking.status-ausente b {
+  text-decoration: line-through;
+}
+.evw-booking:hover {
+  filter: brightness(1.15);
+}
+.dot.libre {
+  background: var(--green);
+}
+.dot.agendada {
+  background: var(--red);
+}
+.dot.enclase {
+  background: transparent;
+  border: 1px dashed #8a8a8a;
+}
+
+/* Editor de horario */
+.hours-intro {
+  margin: 0 0 12px;
+}
+.hours-quick {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 12px 10px;
+  margin: 0 0 14px;
+  display: grid;
+  gap: 10px;
+}
+.hours-quick legend {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.hours-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hours-days .chip {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid #353535;
+  background: #181818;
+  color: var(--muted);
+  cursor: pointer;
+}
+.hours-days .chip[aria-pressed="true"] {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.hours-range {
+  gap: 10px;
+}
+.hours-range label {
+  flex: 1;
+  margin: 0;
+}
+.hours-quick-actions {
+  gap: 8px;
+}
+.hours-quick .form-error {
+  margin: 0;
+}
+.hours-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+}
+.hours-grid {
+  display: grid;
+  grid-template-columns: 44px repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin-bottom: 16px;
+}
+.hours-day {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  padding: 4px 0;
+  background: var(--panel);
+}
+.hours-time {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  align-self: center;
+}
+.hours-cell {
+  height: 24px;
+  border: 1px solid #2c2c2c;
+  border-radius: 6px;
+  background: #151515;
+  cursor: pointer;
+  padding: 0;
+}
+.hours-cell:hover {
+  border-color: #555;
+}
+.hours-cell[aria-pressed="true"] {
+  background: var(--green);
+  border-color: #2fd07f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+.slot-hint {
+  margin: -4px 0 12px;
+}
+.slot-hint .link {
+  font-weight: 700;
+}
+@media (max-width: 720px) {
+  .evalweek-scroll {
+    margin: 0 12px 12px;
+    max-height: 72vh;
+  }
+  .evalweek-tools {
+    padding: 0 12px 12px;
+  }
+  .evalweek-filter {
+    flex: 1;
+  }
+  .evalweek-filter .select {
+    flex: 1;
+    min-width: 0;
+  }
+  .evw-slot,
+  .evw-booking {
+    font-size: 11.5px;
+  }
 }

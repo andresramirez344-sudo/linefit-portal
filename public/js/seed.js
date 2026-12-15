@@ -15,6 +15,21 @@ const plusDays = (from, n) => {
 /** Quién dicta cada clase en la demostración. */
 const COACH = { "Energy Cycling": "t2", GAP: "t1", Zumba: "t1", Yoga: "t1", "Body Pump": "t1", "Cross Training": "t3", HIIT: "t3" };
 
+/** Bloques de 30 minutos entre cada par [desde, hasta) para los días indicados (0 = lunes). */
+function demoHours(days, ranges, days2 = [], ranges2 = []) {
+  const blocks = (list) =>
+    list.flatMap(([from, to]) => {
+      const out = [];
+      const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+      for (let m = toMin(from); m < toMin(to); m += 30) out.push(String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"));
+      return out;
+    });
+  const slots = {};
+  for (const d of days) slots[d] = blocks(ranges);
+  for (const d of days2) slots[d] = blocks(ranges2);
+  return slots;
+}
+
 /** Dos semanas del horario oficial (esta y la próxima), con algunas reservas de ejemplo. */
 function demoClasses(now) {
   const groupClasses = [];
@@ -140,8 +155,15 @@ export function demoData() {
     broadcastReads: [],
     evalBookings: [
       { id: "eb1", memberId: "m4", trainerId: "t1", date: plusDays(today, 2), time: "10:00", place: "Sala de evaluación", note: "Primera evaluación", status: "programada", createdAt: now },
-      { id: "eb2", memberId: "m1", trainerId: "t1", date: plusDays(today, 16), time: "18:30", place: "Sala de evaluación", note: "Control mensual", status: "programada", createdAt: now },
-      { id: "eb3", memberId: "m2", trainerId: "t2", date: plusDays(today, 5), time: "09:00", place: "Sala de evaluación", note: "", status: "programada", createdAt: now },
+      { id: "eb2", memberId: "m1", trainerId: "t1", date: plusDays(today, 16), time: "16:30", place: "Sala de evaluación", note: "Control mensual", status: "programada", createdAt: now },
+      { id: "eb3", memberId: "m2", trainerId: "t2", date: plusDays(today, 5), time: "11:00", place: "Sala de evaluación", note: "", status: "programada", createdAt: now },
+      { id: "eb4", memberId: "m3", trainerId: "t3", date: plusDays(today, 1), time: "20:00", place: "Sala de evaluación", note: "", status: "programada", createdAt: now },
+      { id: "eb5", memberId: "m5", trainerId: "t2", date: plusDays(today, 3), time: "17:30", place: "Sala de evaluación", note: "Control mensual", status: "programada", createdAt: now },
+    ],
+    trainerHours: [
+      { id: "h-t1", trainerId: "t1", slots: demoHours([0, 1, 2, 3, 4], [["10:00", "13:00"], ["16:00", "18:00"]], [5], [["10:00", "12:00"]]) },
+      { id: "h-t2", trainerId: "t2", slots: demoHours([0, 1, 2, 3, 4], [["11:00", "14:00"], ["17:00", "19:00"]], [5], [["07:30", "09:00"]]) },
+      { id: "h-t3", trainerId: "t3", slots: demoHours([0, 1, 2, 3, 4], [["07:30", "09:30"], ["14:00", "16:00"], ["20:00", "22:00"]]) },
     ],
     ...demoClasses(now),
     scheduleVersion: 2,

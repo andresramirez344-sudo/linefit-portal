@@ -82,6 +82,58 @@ export const nextEvalBooking = (memberId) =>
     .filter((b) => b.memberId === memberId && b.status === "programada" && b.date >= dateISO())
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0] || null;
 
+// --- Horarios de evaluación de cada profesor ---------------------------------
+
+/** Cada evaluación usa un bloque de 30 minutos. */
+export const EVAL_SLOT_MINUTES = 30;
+export const toMinutes = (t) => Number(String(t).slice(0, 2)) * 60 + Number(String(t).slice(3, 5));
+export const fromMinutes = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+/** 0 = lunes … 6 = domingo. */
+export const weekdayIndex = (iso) => (new Date(iso + "T12:00:00").getDay() + 6) % 7;
+
+export const trainerHoursOf = (trainerId) => state.trainerHours.find((h) => h.trainerId === trainerId) || null;
+
+/** Horas (inicio de cada bloque) en que el profesor atiende evaluaciones ese día. */
+export const trainerSlotsOn = (trainerId, date) =>
+  [...(trainerHoursOf(trainerId)?.slots?.[weekdayIndex(date)] || [])].sort();
+
+/** Clase grupal que el profesor dicta y que choca con ese bloque. */
+export const trainerClassAt = (trainerId, date, time) => {
+  const start = toMinutes(time);
+  return (
+    state.groupClasses.find((c) => {
+      if (c.trainerId !== trainerId || c.date !== date) return false;
+      const cs = toMinutes(c.time || "00:00");
+      return cs < start + EVAL_SLOT_MINUTES && start < cs + Number(c.duration || 0);
+    }) || null
+  );
+};
+
+/** Evaluación agendada del profesor en ese bloque. */
+export const evalBookingAt = (trainerId, date, time, exceptId = null) =>
+  state.evalBookings.find(
+    (b) => b.id !== exceptId && b.status === "programada" && b.trainerId === trainerId && b.date === date && b.time === time,
+  ) || null;
+
+export const slotStarted = (date, time) => new Date(date + "T" + time + ":00").getTime() <= Date.now();
+
+/** Bloques libres del profesor ese día: en su horario, sin otra evaluación, sin clase y sin haber pasado. */
+export const freeEvalSlots = (trainerId, date, exceptId = null) =>
+  trainerSlotsOn(trainerId, date).filter(
+    (t) => !slotStarted(date, t) && !evalBookingAt(trainerId, date, t, exceptId) && !trainerClassAt(trainerId, date, t),
+  );
+
+/** Próximo día (hasta 8 semanas) en que el profesor tiene un bloque libre. */
+export function nextFreeEvalSlot(trainerId, from = dateISO(), exceptId = null) {
+  const d = new Date(from + "T12:00:00");
+  for (let i = 0; i < 56; i++, d.setDate(d.getDate() + 1)) {
+    const date = dateISO(d);
+    const free = freeEvalSlots(trainerId, date, exceptId);
+    if (free.length) return { date, time: free[0] };
+  }
+  return null;
+}
+
 // --- Clases grupales ----------------------------------------------------------
 
 export const classById = (id) => state.groupClasses.find((c) => c.id === id);

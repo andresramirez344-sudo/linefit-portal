@@ -73,3 +73,14 @@ Cuando la app reciba funciones nuevas (por ejemplo, la agenda de evaluaciones y 
 Cada rutina puede tener un bloque (por ejemplo, "Bloque de adaptación", de 4 a 6 semanas) y una rutina siguiente. El entrenador los configura en **Entrenar → Editar rutina → Duración y progresión**.
 
 El bloque se completa con los entrenamientos que el socio registra: semanas máximas × días por semana (por ejemplo, 6 × 3 = 18). Al guardar el último, el socio pasa solo a la rutina siguiente. La regla está en la función `public.advance_routines()`, que la app llama al abrir y al guardar cada entrenamiento.
+
+## Horarios de evaluación por profesor
+
+Cada profesor marca en **Agenda → Evaluaciones → 🕒 Editar horario** las horas en que atiende
+evaluaciones (bloques de 30 minutos). Se guardan en la tabla `trainer_hours`: cada profesor edita el
+suyo y el administrador puede editar el de todos. Al agendar solo se ofrecen las horas libres del
+profesor (sin otra evaluación ni clase grupal a esa hora), y la base de datos impide agendar dos
+evaluaciones al mismo profesor a la misma hora.
+
+Si ya habías ejecutado `supabase/schema.sql`, vuelve a ejecutarlo completo para crear la tabla y sus
+políticas (se puede ejecutar varias veces sin perder datos).

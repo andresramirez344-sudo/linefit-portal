@@ -206,6 +206,22 @@ create index if not exists classes_date_idx on public.group_classes (date);
 create index if not exists class_bookings_member_idx on public.class_bookings (member_id);
 
 -- -----------------------------------------------------------------------------
+-- Horario de evaluaciones de cada profesor
+-- slots = { "0": ["10:00", "10:30", ...], ... }  (0 = lunes … 6 = domingo, bloques de 30 min)
+-- -----------------------------------------------------------------------------
+
+create table if not exists public.trainer_hours (
+  id uuid primary key default gen_random_uuid(),
+  trainer_id uuid not null unique references public.trainers (id) on delete cascade,
+  slots jsonb not null default '{}'::jsonb check (jsonb_typeof(slots) = 'object'),
+  created_at timestamptz not null default now()
+);
+
+-- Un profesor no puede tener dos evaluaciones agendadas a la misma hora.
+create unique index if not exists eval_bookings_slot_uniq
+  on public.evaluation_bookings (trainer_id, date, "time") where status = 'programada';
+
+-- -----------------------------------------------------------------------------
 -- Funciones de ayuda para las políticas (schema "app", no expuesto en la API)
 -- -----------------------------------------------------------------------------
 
@@ -464,6 +480,7 @@ alter table public.fitcoin_transactions enable row level security;
 alter table public.evaluation_bookings enable row level security;
 alter table public.group_classes enable row level security;
 alter table public.class_bookings enable row level security;
+alter table public.trainer_hours enable row level security;
 
 -- Borra las políticas anteriores de estas tablas para poder re-ejecutar el archivo.
 do $$
@@ -474,7 +491,7 @@ begin
      where schemaname = 'public' and tablename in (
        'trainers', 'routines', 'members', 'appointments', 'workout_sessions', 'evaluations', 'posts',
        'post_comments', 'post_likes', 'broadcasts', 'broadcast_reads', 'fitcoin_transactions',
-       'evaluation_bookings', 'group_classes', 'class_bookings')
+       'evaluation_bookings', 'group_classes', 'class_bookings', 'trainer_hours')
   loop
     execute format('drop policy %I on public.%I', p.policyname, p.tablename);
   end loop;
@@ -571,6 +588,16 @@ create policy "eval_bookings: leer" on public.evaluation_bookings for select to 
 create policy "eval_bookings: entrenador crea" on public.evaluation_bookings for insert to authenticated with check (app.is_trainer());
 create policy "eval_bookings: entrenador edita" on public.evaluation_bookings for update to authenticated using (app.is_trainer()) with check (app.is_trainer());
 create policy "eval_bookings: entrenador borra" on public.evaluation_bookings for delete to authenticated using (app.is_trainer());
+
+-- Horario de evaluaciones: el equipo lo ve; cada profesor edita el suyo y el administrador, el de todos.
+create policy "trainer_hours: leer" on public.trainer_hours for select to authenticated using (app.is_trainer());
+create policy "trainer_hours: crea" on public.trainer_hours for insert to authenticated
+  with check (trainer_id = app.current_trainer_id() or app.is_admin());
+create policy "trainer_hours: edita" on public.trainer_hours for update to authenticated
+  using (trainer_id = app.current_trainer_id() or app.is_admin())
+  with check (trainer_id = app.current_trainer_id() or app.is_admin());
+create policy "trainer_hours: borra" on public.trainer_hours for delete to authenticated
+  using (trainer_id = app.current_trainer_id() or app.is_admin());
 
 -- Clases grupales: todos las ven; el equipo las crea y edita.
 create policy "classes: leer" on public.group_classes for select to authenticated using (app.is_linked());

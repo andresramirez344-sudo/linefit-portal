@@ -731,7 +731,36 @@
               </div>
             </div>
             <div class="plan-evals-only">
-              <div class="calendar-layout">
+              <div class="card evalweek-card">
+                <div class="cardhead">
+                  <div>
+                    <h2>Horarios de evaluación</h2>
+                    <span class="sub" id="evalweek-sub"></span>
+                  </div>
+                  <div class="row calendar-nav evalweek-nav">
+                    <button class="btn light small" data-act="evalweek-shift" data-id="-1" aria-label="Semana anterior">
+                      ‹</button
+                    ><button class="btn light small" data-act="evalweek-today">Hoy</button
+                    ><button class="btn light small" data-act="evalweek-shift" data-id="1" aria-label="Semana siguiente">
+                      ›
+                    </button>
+                  </div>
+                </div>
+                <div class="evalweek-tools">
+                  <label class="evalweek-filter"
+                    >Profesor <select class="select" id="evalweek-trainer" aria-label="Profesor"></select></label
+                  ><button class="btn light small" data-act="eval-hours">🕒 Editar horario</button>
+                </div>
+                <div class="evalweek-scroll" tabindex="0" aria-label="Horarios de evaluación de la semana">
+                  <div class="evalweek" id="evalweek-grid"></div>
+                </div>
+                <div class="calendar-legend">
+                  <span><i class="dot libre"></i>Hora libre: toca para agendar</span
+                  ><span><i class="dot agendada"></i>Evaluación agendada</span
+                  ><span><i class="dot enclase"></i>En clase grupal</span>
+                </div>
+              </div>
+              <div class="calendar-layout" style="margin-top: 17px">
                 <div class="card calendar-card">
                   <div class="cardhead">
                     <div>

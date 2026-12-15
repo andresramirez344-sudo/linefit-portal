@@ -24,6 +24,7 @@ const TABLES = {
   evalBookings: "evaluation_bookings",
   groupClasses: "group_classes",
   classBookings: "class_bookings",
+  trainerHours: "trainer_hours",
 };
 
 /** Campos que se calculan al leer y no existen como columna. */
@@ -46,6 +47,7 @@ const emptyState = () => ({
   evalBookings: [],
   groupClasses: [],
   classBookings: [],
+  trainerHours: [],
 });
 
 export const state = emptyState();
@@ -141,6 +143,7 @@ function loadLocal() {
   if (data) renameDemoDays(data);
   if (data) addRoutineBlocks(data);
   if (data) useGymSchedule(data);
+  if (data && !data.trainerHours) addTrainerHours(data);
   Object.assign(state, emptyState(), data || demoData());
   advanceDemoRoutines();
   const pick = (list, id) => (list.some((x) => x.id === id) ? id : list[0]?.id || null);
@@ -207,6 +210,12 @@ function useGymSchedule(data) {
       .map((c) => ({ ...c, booked: data.classBookings.filter((b) => b.classId === c.id).length })),
   ];
   data.scheduleVersion = 2;
+}
+
+/** Los datos guardados antes de los horarios de evaluación reciben los de ejemplo. */
+function addTrainerHours(data) {
+  const trainers = new Set((data.trainers || []).map((t) => t.id));
+  data.trainerHours = demoData().trainerHours.filter((h) => trainers.has(h.trainerId));
 }
 
 /** Modo demostración: cambia de rutina a quien ya cumplió su bloque. */
@@ -287,10 +296,11 @@ async function loadCloud() {
     all("evaluation_bookings", (q) => q.gte("date", daysAgoISO(120))),
     all("group_classes", (q) => q.gte("date", daysAgoISO(60))),
     all("class_bookings", (q) => q.gte("created_at", new Date(Date.now() - 120 * 86400000).toISOString())),
+    all("trainer_hours"),
   ]);
   const failed = results.find((r) => r.error);
   if (failed) throw failed.error;
-  const [trainers, members, routines, appointments, sessions, evaluations, posts, broadcasts, reads, coinTx, evalBookings, groupClasses, classBookings] =
+  const [trainers, members, routines, appointments, sessions, evaluations, posts, broadcasts, reads, coinTx, evalBookings, groupClasses, classBookings, trainerHours] =
     results.map((r) => r.data || []);
   const byNewest = (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
   Object.assign(state, {
@@ -317,6 +327,7 @@ async function loadCloud() {
     evalBookings: evalBookings.map(fromRow),
     groupClasses: groupClasses.map(fromRow),
     classBookings: classBookings.map(fromRow),
+    trainerHours: trainerHours.map(fromRow),
   });
 }
 
