@@ -17,19 +17,54 @@ import { startTrainingFor } from "./training.js";
 
 // Día de la rutina que el socio está viendo.
 
+/** Zonas de esfuerzo RPE: leve (1–4), medio (5–7) y difícil (8–10). */
+const RPE_LEVELS = [
+  { key: "leve", label: "Leve", from: 1, to: 4, help: "esfuerzo suave, puedes hablar sin problema. Ideal para calentar y cuidar la técnica." },
+  { key: "medio", label: "Medio", from: 5, to: 7, help: "cuesta, pero lo controlas bien." },
+  { key: "dificil", label: "Difícil", from: 8, to: 10, help: "muy exigente, las últimas repeticiones cuestan bastante." },
+];
+const rpeLevel = (n) => RPE_LEVELS.find((l) => n >= l.from && n <= l.to);
+
 /** Indicaciones de cada ejercicio: series, repeticiones, esfuerzo (RPE) y descanso. */
 const RPE_RANGE = [7, 8];
+
+/** Repeticiones que deberían quedar "en reserva" al terminar la serie (10 − RPE). */
+function reserve(min, max) {
+  if (max <= 4) return "";
+  const a = 10 - max;
+  const b = 10 - min;
+  if (b === 0) return " Llegas al máximo: no te queda ninguna repetición.";
+  if (a === 0) return " Llega al límite o deja como máximo " + b + (b === 1 ? " repetición" : " repeticiones") + " en reserva, sin perder la técnica.";
+  const text = a === b ? String(a) : a + " o " + b;
+  return " Termina cada serie sintiendo que te quedaban " + text + (b === 1 ? " repetición" : " repeticiones") + " más, sin perder la técnica.";
+}
+
+function rpeBlock([min, max]) {
+  const levels = [...new Set([rpeLevel(min), rpeLevel(max)])];
+  const name = levels.map((l) => l.label).join(" a ").toLowerCase();
+  const cls = levels.map((l) => "rpe-" + l.key).join(" ");
+  const range = min === max ? String(min) : min + "–" + max;
+  return (
+    '<div class="rx rx-rpe ' + cls + (levels.length > 1 ? " rpe-mixed" : "") + '"><small>RPE</small><b>' + range + "</b><span>" +
+    name.charAt(0).toUpperCase() + name.slice(1) + "</span></div></div>" +
+    '<div class="rpe-scale" role="img" aria-label="Esfuerzo RPE ' + range + " de 10: " + name + '">' +
+    Array.from({ length: 10 }, (_, i) => {
+      const n = i + 1;
+      return '<i class="rpe-' + rpeLevel(n).key + (n >= min && n <= max ? " on" : "") + '"><em>' + n + "</em></i>";
+    }).join("") +
+    '</div><div class="rpe-legend">' +
+    RPE_LEVELS.map((l) => '<span class="rpe-' + l.key + (levels.includes(l) ? " is-current" : "") + '" style="grid-column:span ' + (l.to - l.from + 1) + '">' + l.label + "</span>").join("") +
+    '</div><p class="rpe-help"><b>RPE ' + range + " · " + name + ":</b> " + (levels.length > 1 ? "exigente, pero controlado." : levels[0].help) + reserve(min, max) + "</p>"
+  );
+}
+
 const PRESCRIPTION =
   '<div class="member-prescription"><div class="prescription-head"><span class="prescription-label">Lo que te toca hoy</span>' +
   '<span class="prescription-tag">◷ Descanso 2:30</span></div>' +
   '<div class="prescription-values">' +
   '<div class="rx"><small>Series</small><b>3</b><span>bloques</span></div>' +
   '<div class="rx"><small>Repeticiones</small><b>8–12</b><span>por serie</span></div>' +
-  '<div class="rx rx-rpe"><small>RPE</small><b>' + RPE_RANGE.join("–") + '</b><span>de 10</span></div></div>' +
-  '<div class="rpe-scale" role="img" aria-label="Esfuerzo RPE ' + RPE_RANGE.join(" a ") + ' de 10">' +
-  Array.from({ length: 10 }, (_, i) => '<i class="' + (i + 1 >= RPE_RANGE[0] && i + 1 <= RPE_RANGE[1] ? "on" : i + 1 < RPE_RANGE[0] ? "low" : "") + '"></i>').join("") +
-  '</div><div class="rpe-ends"><span>Suave</span><span>Al fallo</span></div>' +
-  '<p class="rpe-help"><b>RPE ' + RPE_RANGE.join("–") + ':</b> termina cada serie sintiendo que te quedaban 2 o 3 repeticiones más. Mantén buena técnica.</p>' +
+  rpeBlock(RPE_RANGE) +
   '<button class="member-rest" data-act="routine-rest"><span class="rest-fill" aria-hidden="true"></span><span class="rest-text">◷ &nbsp; Iniciar descanso · 2:30</span></button></div>';
 
 let memberDay = 0;

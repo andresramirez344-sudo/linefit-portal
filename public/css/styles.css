@@ -5713,3 +5713,128 @@ textarea {
 .member-rest .rest-text {
   position: relative;
 }
+
+/* --- RPE por colores: leve (verde), medio (ámbar), difícil (rojo) --- */
+.member-prescription {
+  --rpe-leve: #32c579;
+  --rpe-medio: #f5a524;
+  --rpe-dificil: #ed2634;
+}
+.prescription-values .rx-rpe,
+.prescription-values .rx-rpe:last-child {
+  --c: var(--rpe-dificil);
+  border-color: color-mix(in srgb, var(--c) 55%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, #111), #121010);
+}
+.prescription-values .rx-rpe.rpe-leve {
+  --c: var(--rpe-leve);
+}
+.prescription-values .rx-rpe.rpe-medio {
+  --c: var(--rpe-medio);
+}
+.prescription-values .rx-rpe.rpe-dificil {
+  --c: var(--rpe-dificil);
+}
+.prescription-values .rx-rpe small {
+  color: var(--c);
+}
+.prescription-values .rx-rpe b {
+  color: var(--c);
+}
+.prescription-values .rx-rpe span {
+  color: #d6d6d6;
+  font-weight: 700;
+}
+/* Rango entre dos zonas (p. ej. 7–8: medio a difícil) */
+.prescription-values .rx-rpe.rpe-mixed {
+  border-color: color-mix(in srgb, var(--rpe-dificil) 55%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--rpe-medio) 20%, #111), color-mix(in srgb, var(--rpe-dificil) 22%, #111));
+}
+.prescription-values .rx-rpe.rpe-mixed b {
+  background: linear-gradient(90deg, var(--rpe-medio), var(--rpe-dificil));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.prescription-values .rx-rpe.rpe-mixed small {
+  color: #ffb36b;
+}
+.rpe-scale {
+  gap: 4px;
+}
+.rpe-scale i {
+  position: relative;
+  height: 10px;
+  border-radius: 9px;
+  opacity: 0.28;
+}
+.rpe-scale i.rpe-leve {
+  background: var(--rpe-leve);
+}
+.rpe-scale i.rpe-medio {
+  background: var(--rpe-medio);
+}
+.rpe-scale i.rpe-dificil {
+  background: var(--rpe-dificil);
+}
+.rpe-scale i.on {
+  opacity: 1;
+  height: 14px;
+  margin-top: -2px;
+  box-shadow: 0 0 12px currentColor;
+}
+.rpe-scale i.rpe-leve.on {
+  color: rgba(50, 197, 121, 0.6);
+}
+.rpe-scale i.rpe-medio.on {
+  color: rgba(245, 165, 36, 0.6);
+}
+.rpe-scale i.rpe-dificil.on {
+  color: rgba(237, 38, 52, 0.6);
+}
+.rpe-scale em {
+  position: absolute;
+  top: 17px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-style: normal;
+  font-size: 10px;
+  color: #777;
+}
+.rpe-scale i.on em {
+  color: #fff;
+  font-weight: 800;
+  top: 19px;
+}
+.rpe-legend {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+  margin-top: 24px;
+}
+.rpe-legend span {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 0;
+  border-radius: 8px;
+  border-top: 2px solid currentColor;
+  opacity: 0.55;
+}
+.rpe-legend span.is-current {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.rpe-legend .rpe-leve {
+  color: var(--rpe-leve);
+}
+.rpe-legend .rpe-medio {
+  color: var(--rpe-medio);
+}
+.rpe-legend .rpe-dificil {
+  color: #ff5a64;
+}
+.rpe-ends {
+  display: none;
+}
