@@ -1,5 +1,5 @@
 // Rutinas: plantillas del entrenador y vista guiada "Mi entrenamiento" del socio (con registro de series).
-import { $, esc, uid, plural, toast, dateISO } from "../util.js";
+import { $, esc, uid, plural, toast, dateISO, prettyDate } from "../util.js";
 import { state, save, saveMany, remove } from "../store.js";
 import {
   isMember,
@@ -183,25 +183,32 @@ function renderMemberRoutine() {
     '</div><div class="member-routine-foot"><span>¿Terminaste? Guarda tu sesión y suma Fitcoins.</span><button class="btn" data-act="routine-save">Guardar sesión</button></div>';
 }
 
-/** Tabla para anotar kilos, repeticiones y RPE de cada serie, con la última vez como guía. */
+/** Registro de series: kilos, repeticiones y RPE (5 o 6), con lo que hizo la última vez en cada serie. */
 function setsBlock(name) {
   const last = lastSetsFor(currentMember()?.id, name);
-  const ph = (n, k, fallback) => esc(last?.sets?.[n]?.[k] ?? fallback);
+  const when = last ? prettyDate(last.date, { day: "numeric", month: "short" }).replace(".", "") : "";
+  const before = (n) => {
+    const set = last?.sets?.[n];
+    if (!set || (!set.kg && !set.reps)) return "<small>—</small>";
+    return "<small>" + esc(set.kg ?? "—") + "×" + esc(set.reps ?? "—") + "</small>";
+  };
+  const label = (n, what) => esc(name) + ", serie " + (n + 1) + ": " + what;
   return (
-    '<div class="member-log"><div class="member-log-head"><b>✎ &nbsp;Registra tus series</b><button type="button" data-act="routine-last-time">◷ Última vez</button></div>' +
-    '<p class="member-last-result hidden"></p>' +
-    '<div class="sets-table"><div class="sets-head"><span>Serie</span><span>Kg</span><span>Reps</span><span>RPE</span></div>' +
+    '<div class="member-log"><div class="member-log-head"><b>✎ &nbsp;Registra tus series</b><span class="member-log-when">' +
+    (last ? "Última vez · " + esc(when) : "Primera vez") + "</span></div>" +
+    '<div class="member-log-cols" aria-hidden="true"><span>Serie</span><span>Kg</span><span>Reps</span><span>RPE</span></div>' +
     [0, 1, 2]
       .map(
         (n) =>
-          '<div class="set-row"><span>' + (n + 1) +
-          '</span><input type="number" inputmode="decimal" min="0" step="0.5" data-k="kg" placeholder="' + ph(n, "kg", "kg") +
-          '" aria-label="' + esc(name) + ", serie " + (n + 1) + ': kilos"><input type="number" inputmode="numeric" min="0" data-k="reps" placeholder="' +
-          ph(n, "reps", "reps") + '" aria-label="' + esc(name) + ", serie " + (n + 1) + ': repeticiones"><input type="number" inputmode="numeric" min="1" max="10" data-k="rpe" placeholder="' +
-          ph(n, "rpe", RPE_RANGE.join("–")) + '" aria-label="' + esc(name) + ", serie " + (n + 1) + ': esfuerzo de 1 a 10"></div>',
+          '<div class="member-set"><span class="member-set-num"><b>' + (n + 1) + "</b>" + (last ? before(n) : "") + "</span>" +
+          '<label class="member-set-field"><input type="number" inputmode="decimal" min="0" step="0.5" data-k="kg" placeholder="0" aria-label="' + label(n, "kilos") + '"></label>' +
+          '<label class="member-set-field"><input type="number" inputmode="numeric" min="0" data-k="reps" placeholder="0" aria-label="' + label(n, "repeticiones") + '"></label>' +
+          '<span class="member-set-rpe" role="group" aria-label="' + label(n, "esfuerzo RPE") + '">' +
+          RPE_RANGE.map((v) => '<button type="button" data-act="routine-rpe" data-id="' + v + '" aria-pressed="false">' + v + "</button>").join("") +
+          "</span></div>",
       )
       .join("") +
-    "</div></div>"
+    "</div>"
   );
 }
 
@@ -212,8 +219,15 @@ async function saveMemberSession(button) {
   if (!r) return;
   const day = routineDays(r)[memberDay];
   const exercises = [...document.querySelectorAll(".member-routine-exercise")].map((item) => {
-    const sets = [...item.querySelectorAll(".set-row")]
-      .map((row) => Object.fromEntries([...row.querySelectorAll("input")].map((i) => [i.dataset.k, i.value === "" ? null : Number(i.value)])))
+    const sets = [...item.querySelectorAll(".member-set")]
+      .map((row) => {
+        const num = (k) => {
+          const v = row.querySelector('[data-k="' + k + '"]').value;
+          return v === "" ? null : Number(v);
+        };
+        const rpe = row.querySelector('[data-act="routine-rpe"][aria-pressed="true"]');
+        return { kg: num("kg"), reps: num("reps"), rpe: rpe ? Number(rpe.dataset.id) : null };
+      })
       .filter((x) => x.kg !== null || x.reps !== null || x.rpe !== null);
     const skipped = item.classList.contains("is-skipped");
     return { name: item.dataset.exercise, done: !skipped && (item.classList.contains("is-done") || sets.length > 0), sets };
@@ -241,6 +255,14 @@ async function saveMemberSession(button) {
   savedCount++;
   rerender();
   toast("Sesión guardada" + (rewards.length ? " · " + rewards.join(" ") + " Fitcoins" : "") + " 💪");
+}
+
+/** Marca la serie como anotada cuando tiene peso y repeticiones. */
+function markSet(el) {
+  const row = el.closest(".member-set");
+  if (!row) return;
+  const filled = [...row.querySelectorAll("input")].every((i) => i.value !== "");
+  row.classList.toggle("is-filled", filled);
 }
 
 function updateMemberProgress() {
@@ -356,6 +378,7 @@ export function initRoutines() {
   $("routine-search").addEventListener("input", render);
   $("routine-category-filter").addEventListener("change", render);
   $("new-routine").addEventListener("click", () => routineModal());
+  $("member-routine-view").addEventListener("input", (e) => markSet(e.target));
   Object.assign(actions, {
     "routine-edit": (b, id) => routineModal(routineById(id)),
     "routine-assign": (b, id) => assignRoutineModal({ routineId: id }),
@@ -401,15 +424,11 @@ export function initRoutines() {
       updateMemberProgress();
       toast("Ejercicio omitido en esta sesión");
     },
-    "routine-last-time": (b) => {
-      const item = b.closest(".member-routine-exercise");
-      const out = item.querySelector(".member-last-result");
-      const last = lastSetsFor(currentMember()?.id, item.dataset.exercise);
-      out.textContent = last
-        ? "Última vez (" + last.date + "): " +
-          last.sets.filter((s) => s.kg || s.reps).map((s) => (s.kg || "—") + " kg × " + (s.reps || "—")).join(" · ")
-        : "Todavía no registras este ejercicio.";
-      out.classList.remove("hidden");
+    "routine-rpe": (b) => {
+      const on = b.getAttribute("aria-pressed") !== "true";
+      for (const x of b.parentElement.children) x.setAttribute("aria-pressed", "false");
+      b.setAttribute("aria-pressed", String(on));
+      markSet(b);
     },
     "routine-save": (b) => saveMemberSession(b),
     "routine-rest": (b) => {

@@ -6142,71 +6142,160 @@ textarea {
 /* Mi entrenamiento: registro de series dentro de cada ejercicio */
 .member-log {
   margin-top: 12px;
-  padding: 12px;
+  padding: 14px 12px 12px;
   border: 1px solid #2f2f2f;
-  border-radius: 14px;
-  background: #151515;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #181818, #121212);
 }
 .member-log-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 4px;
+  margin-bottom: 10px;
 }
 .member-log-head b {
   font-size: 12px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.member-log-head button {
-  border: 1px solid #393939;
+.member-log-when {
+  padding: 4px 10px;
+  border: 1px solid #333;
   border-radius: 999px;
-  background: #202020;
-  color: #ddd;
-  font: inherit;
+  background: #0e0e0e;
+  color: #a9a9a9;
   font-size: 11px;
   font-weight: 700;
-  padding: 6px 11px;
+  white-space: nowrap;
 }
-.member-log .member-last-result {
-  margin: 8px 0 0;
+.member-log-cols,
+.member-set {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr) 82px;
+  gap: 7px;
+  align-items: center;
 }
-.member-log .sets-table {
-  width: 100%;
-  margin: 8px 0 0;
-}
-.member-log .sets-head,
-.member-log .set-row {
-  grid-template-columns: 34px repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-.member-log .set-row > span {
+.member-log-cols {
+  padding: 0 2px 6px;
+  color: #777;
+  font-size: 10px;
   font-weight: 800;
-  color: #bbb;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
 }
-.member-log .set-row input {
-  min-height: 42px;
-  padding: 8px 3px;
-  border-color: #353535;
-  border-radius: 10px;
-  background: #0d0d0d;
-  color: #fff;
-  font-size: 15px;
+.member-set {
+  padding: 7px 0;
+  border-top: 1px solid #222;
+}
+.member-set-num {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.member-set-num b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #262626;
+  color: #ddd;
+  font-size: 13px;
+  transition: background 0.2s, color 0.2s;
+}
+.member-set-num small {
+  color: #6f6f6f;
+  font-size: 10px;
   font-weight: 700;
+  white-space: nowrap;
 }
-.member-log .set-row input::placeholder {
-  color: #5d5d5d;
-  font-weight: 600;
+.member-set.is-filled .member-set-num b {
+  background: #12301f;
+  color: #61dda3;
+  font-size: 0;
 }
-.member-log .set-row input:focus {
+.member-set.is-filled .member-set-num b::before {
+  content: "✓";
+  font-size: 14px;
+}
+.member-set-field {
+  position: relative;
+  display: block;
+}
+.member-set-field input {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 6px;
+  border: 1px solid #333;
+  border-radius: 12px;
+  background: #0b0b0b;
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.member-set-field input::-webkit-outer-spin-button,
+.member-set-field input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.member-set-field input::placeholder {
+  color: #3d3d3d;
+}
+.member-set-field input:focus {
   outline: none;
-  border-color: var(--red, #ed2634);
+  border-color: #ed2634;
   box-shadow: 0 0 0 3px color-mix(in srgb, #ed2634 25%, transparent);
 }
-.member-log .set-row input[data-k="rpe"]:not(:placeholder-shown) {
-  border-color: color-mix(in srgb, var(--rpe-medio, #f5a524) 55%, #353535);
+.member-set-rpe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  height: 46px;
+  padding: 3px;
+  border: 1px solid #333;
+  border-radius: 12px;
+  background: #0b0b0b;
 }
+.member-set-rpe button {
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #8a8a8a;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+}
+.member-set-rpe button[aria-pressed="true"] {
+  background: var(--rpe-medio, #f5a524);
+  color: #1a1206;
+  box-shadow: 0 0 12px color-mix(in srgb, #f5a524 40%, transparent);
+}
+@media (max-width: 380px) {
+  .member-log-cols,
+  .member-set {
+    grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) 74px;
+    gap: 5px;
+  }
+  .member-set-field input {
+    font-size: 17px;
+  }
+  .member-log-head b {
+    font-size: 11px;
+    letter-spacing: 0.03em;
+  }
+  .member-log-when {
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+}
+
 /* "Mi entrenamiento" en una sola línea en la barra inferior del celular */
 @media (max-width: 720px) {
   .bottomnav button {
