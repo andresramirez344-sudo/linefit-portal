@@ -5839,3 +5839,40 @@ textarea {
       0 0;
   }
 }
+
+/* Tarjeta de la sesión más horizontal (menos alta) */
+.member-workout-hero {
+  padding: 15px 18px 14px;
+}
+.member-workout-hero h2 {
+  margin: 4px 0 2px;
+  line-height: 1.05;
+}
+.member-workout-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+.member-workout-progress {
+  margin: 10px 0 8px;
+  max-width: 62%;
+}
+.member-workout-meta {
+  max-width: 62%;
+}
+@media (max-width: 720px) {
+  .member-workout-hero {
+    padding: 13px 15px 12px;
+  }
+  .member-workout-hero h2 {
+    font-size: 24px;
+  }
+  .member-workout-hero p {
+    font-size: 12px;
+  }
+  .member-workout-meta {
+    flex-direction: column;
+    gap: 1px;
+  }
+}
