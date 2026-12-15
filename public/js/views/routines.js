@@ -141,23 +141,28 @@ function renderMemberRoutine() {
   const day = days[memberDay];
   const title = day.name.replace(/^Día \d+ · /i, "") || day.name;
   holder.innerHTML =
-    '<div class="member-workout-hero"><div class="member-workout-top"><span>SESIÓN ' + (memberDay + 1) + " DE " + days.length +
-    '</span><span class="member-workout-mark">LF</span></div><h2 class="member-workout-title">' + esc(title.toUpperCase()) + "</h2>" +
+    '<div class="member-workout-hero"><div class="member-workout-main"><span class="member-workout-kicker">Sesión ' + (memberDay + 1) + " de " + days.length +
+    '</span><h2 class="member-workout-title">' + esc(title.toUpperCase()) + "</h2>" +
     '<p class="member-workout-slogan">Rutina ' + esc((r.category || "general").toLowerCase()) + " / " + plural(days.length, "día", "días") + "</p>" +
-    '<p class="member-workout-count" id="member-progress-copy">0 de ' + day.exercises.length + " ejercicios completados</p></div>" +
+    '<div class="member-workout-chips"><span>◷ ' + Math.max(30, day.exercises.length * 10) + " min</span><span>" + plural(day.exercises.length, "ejercicio", "ejercicios") +
+    '</span><span class="chip-rpe">RPE ' + RPE_RANGE.join("–") + "</span></div></div>" +
+    '<div class="member-progress-ring is-empty" id="member-progress-ring" style="--p:0"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="ring-fill" cx="22" cy="22" r="19" pathLength="100"/></svg>' +
+    '<b id="member-progress-num">0/' + day.exercises.length + '</b><span class="sr-only" id="member-progress-copy">0 de ' + day.exercises.length + " ejercicios completados</span></div></div>" +
+    (days.length > 1
+      ? '<div class="member-day-tabs" role="tablist" aria-label="Días de la rutina">' +
+        days.map((d, i) => '<button role="tab" data-act="routine-day" data-id="' + i + '" aria-selected="' + (i === memberDay) + '"' + (i === memberDay ? ' class="active"' : "") + ">Día " + (i + 1) + "</button>").join("") +
+        "</div>"
+      : "") +
     '<button class="member-warmup-toggle" data-act="routine-warmup" aria-expanded="false"><span class="warm-icon" aria-hidden="true">♨</span><span><b>Calentamiento sugerido</b><small>' +
     esc(r.category || "General") + ' · activación general · 5–8 min</small></span><span class="chev" aria-hidden="true">⌄</span></button>' +
     '<div class="member-warmup hidden" id="member-warmup"><b>Antes de comenzar</b><p>Realiza movilidad suave y 1–2 series de aproximación del primer ejercicio. Ajusta la carga con tu entrenador.</p></div>' +
-    (days.length > 1
-      ? '<button class="member-change-session" data-act="routine-next-day">⇄ &nbsp; Cambiar a ' + esc(days[(memberDay + 1) % days.length].name) + "</button>"
-      : "") +
     '<div class="member-exercise-list">' +
     day.exercises
       .map(
         (x, i) =>
           '<article class="member-routine-exercise" data-exercise="' + esc(x) + '"><button class="member-exercise-head" data-act="routine-expand" aria-expanded="false"><span class="member-exercise-num">' +
           (i + 1) + '</span><span class="member-exercise-title"><b>' + esc(x) +
-          '</b><small>3 series · 8–12 repeticiones</small></span><span class="member-exercise-chevron" aria-hidden="true">⌄</span></button>' +
+          '</b><small>3 series × 8–12 reps <em class="chip-rpe">RPE ' + RPE_RANGE.join("–") + "</em></small></span>" + '<span class="member-exercise-chevron" aria-hidden="true">⌄</span></button>' +
           '<div class="member-exercise-details hidden"><div class="member-exercise-media"><div class="member-exercise-photo" role="img" aria-label="Zona de entrenamiento Linefit"></div>' +
           '<aside class="member-coach-tip"><b>💡 TIP DEL ENTRENADOR</b><p>Controla el movimiento y mantén una técnica estable en cada repetición.</p></aside></div>' +
           '<div class="member-approach"><b>♨ &nbsp; CALENTAMIENTO (APROXIMACIÓN)</b><span>1 × 10 reps · carga ligera</span></div>' +
@@ -178,6 +183,14 @@ function updateMemberProgress() {
   if (bar) bar.style.width = (items.length ? Math.round((done / items.length) * 100) : 0) + "%";
   const copy = $("member-progress-copy");
   if (copy) copy.textContent = done + " de " + items.length + " ejercicios completados";
+  const ring = $("member-progress-ring");
+  if (ring) {
+    ring.style.setProperty("--p", items.length ? Math.round((done / items.length) * 100) : 0);
+    ring.classList.toggle("is-empty", !done);
+    ring.classList.toggle("is-complete", !!items.length && done === items.length);
+  }
+  const num = $("member-progress-num");
+  if (num) num.textContent = done + "/" + items.length;
 }
 
 function render() {
@@ -292,6 +305,10 @@ export function initRoutines() {
     "routine-warmup": (b) => {
       const open = $("member-warmup").classList.toggle("hidden") === false;
       b.setAttribute("aria-expanded", String(open));
+    },
+    "routine-day": (b, i) => {
+      memberDay = Number(i) || 0;
+      render();
     },
     "routine-next-day": () => {
       const r = routineById(currentMember()?.routineId);

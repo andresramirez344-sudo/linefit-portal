@@ -5953,3 +5953,188 @@ textarea {
     font-size: 10.5px;
   }
 }
+
+/* ==========================================================================
+   Mi rutina: diseño renovado
+   ========================================================================== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.member-workout-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+}
+.member-workout-main {
+  position: relative;
+  min-width: 0;
+}
+.member-workout-kicker {
+  display: block;
+  color: #ff6872;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.member-workout-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.member-workout-chips span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #e8e8e8;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid #ffffff22;
+  backdrop-filter: blur(4px);
+  white-space: nowrap;
+}
+.chip-rpe,
+.member-workout-chips .chip-rpe {
+  color: #f5a524;
+  border-color: rgba(245, 165, 36, 0.45);
+  background: rgba(245, 165, 36, 0.12);
+}
+.member-progress-ring {
+  --p: 0;
+  position: relative;
+  flex: 0 0 auto;
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+.member-progress-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.member-progress-ring circle {
+  fill: none;
+  stroke: #ffffff26;
+  stroke-width: 4;
+}
+.member-progress-ring .ring-fill {
+  stroke: var(--red);
+  stroke-linecap: round;
+  stroke-dasharray: calc(var(--p) * 1) 100;
+  transition: stroke-dasharray 0.4s ease;
+}
+.member-progress-ring b {
+  font-size: 14px;
+  font-weight: 800;
+}
+/* Pestañas de días */
+.member-day-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  margin: 12px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #141414;
+}
+.member-day-tabs button {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #a5a5a5;
+  font: inherit;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+.member-day-tabs button.active {
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(237, 38, 52, 0.3);
+}
+.member-change-session {
+  display: none;
+}
+/* Calentamiento */
+.member-warmup-toggle {
+  margin-top: 12px;
+}
+.member-warmup-toggle .warm-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #2a1416;
+  color: #ff6b74;
+  font-size: 18px;
+}
+/* Ejercicios */
+.member-exercise-num {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px;
+  border-radius: 12px !important;
+  font-size: 17px !important;
+}
+.member-exercise-title small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.member-exercise-title small .chip-rpe {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 99px;
+  border: 1px solid rgba(245, 165, 36, 0.45);
+}
+.member-routine-exercise.is-done .member-exercise-num {
+  background: #1f6b45 !important;
+  font-size: 0 !important;
+}
+.member-routine-exercise.is-done .member-exercise-num::after {
+  content: "✓";
+  font-size: 18px;
+}
+.member-routine-exercise.is-done {
+  border-color: #1f5a3c;
+}
+@media (max-width: 720px) {
+  .member-workout-hero {
+    padding: 13px 14px;
+  }
+  .member-progress-ring {
+    width: 52px;
+    height: 52px;
+  }
+  .member-workout-chips span {
+    font-size: 10.5px;
+    padding: 3px 8px;
+  }
+}
+.member-progress-ring.is-empty .ring-fill {
+  opacity: 0;
+}
+.member-progress-ring.is-complete .ring-fill {
+  stroke: #32c579;
+}
