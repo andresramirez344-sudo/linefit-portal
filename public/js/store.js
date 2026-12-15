@@ -140,6 +140,7 @@ function loadLocal() {
   if (data && !data.groupClasses) addDemoAgenda(data);
   if (data) renameDemoDays(data);
   if (data) addRoutineBlocks(data);
+  if (data) useGymSchedule(data);
   Object.assign(state, emptyState(), data || demoData());
   advanceDemoRoutines();
   const pick = (list, id) => (list.some((x) => x.id === id) ? id : list[0]?.id || null);
@@ -185,6 +186,27 @@ function addRoutineBlocks(data) {
   }
   if ((data.members || []).some((m) => m.id === "m4"))
     data.sessions = [...(data.sessions || []), ...seed.sessions.filter((x) => x.id.startsWith("s-m4-"))];
+}
+
+/** Las clases de ejemplo antiguas se reemplazan por el horario oficial del gimnasio. */
+function useGymSchedule(data) {
+  if (data.scheduleVersion === 2) return;
+  const seed = demoData();
+  const isDemo = (c) => /^g\d+-\d+$/.test(c.id);
+  const old = new Set((data.groupClasses || []).filter(isDemo).map((c) => c.id));
+  const members = new Set((data.members || []).map((m) => m.id));
+  const trainers = new Set((data.trainers || []).map((t) => t.id));
+  data.classBookings = [
+    ...(data.classBookings || []).filter((b) => !old.has(b.classId)),
+    ...seed.classBookings.filter((b) => members.has(b.memberId)),
+  ];
+  data.groupClasses = [
+    ...(data.groupClasses || []).filter((c) => !isDemo(c)),
+    ...seed.groupClasses
+      .filter((c) => trainers.has(c.trainerId))
+      .map((c) => ({ ...c, booked: data.classBookings.filter((b) => b.classId === c.id).length })),
+  ];
+  data.scheduleVersion = 2;
 }
 
 /** Modo demostración: cambia de rutina a quien ya cumplió su bloque. */
@@ -437,6 +459,22 @@ export function save(collection, obj) {
       const j = list.indexOf(obj);
       if (prev) list[j] = prev;
       else list.splice(j, 1);
+    },
+  );
+}
+
+/** Crea muchos registros nuevos de una vez (un solo envío a la nube). */
+export function insertMany(collection, objs) {
+  if (!objs.length) return Promise.resolve(true);
+  const list = state[collection];
+  list.unshift(...objs);
+  return commit(
+    () => sb.from(TABLES[collection]).insert(objs.map((o) => toRow(collection, o))),
+    () => {
+      for (const o of objs) {
+        const j = list.indexOf(o);
+        if (j >= 0) list.splice(j, 1);
+      }
     },
   );
 }

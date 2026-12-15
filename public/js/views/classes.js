@@ -1,6 +1,7 @@
 // Clases grupales: horario semanal, cupos y reservas.
 import { $, esc, uid, dateISO, weekStartISO, prettyDate, capitalize, plural, toast } from "../util.js";
-import { state, ctx, save, saveMany, bookClass, cancelClassBooking, removeClass } from "../store.js";
+import { state, ctx, save, saveMany, insertMany, bookClass, cancelClassBooking, removeClass } from "../store.js";
+import { GYM_SCHEDULE, CLASS_TYPES } from "../schedule.js";
 import {
   isTrainer,
   isMember,
@@ -19,7 +20,7 @@ import {
 import { actions, registerView, rerender } from "../app.js";
 import { openModal, closeModal, field, invalid } from "../modal.js";
 
-const CLASS_NAMES = ["Funcional", "Spinning", "HIIT", "Yoga", "Pilates", "Cross training", "GAP", "Zumba", "Core", "Movilidad"];
+const CLASS_NAMES = [...Object.keys(CLASS_TYPES), "Funcional", "Pilates", "Core", "Movilidad"];
 const WEEKDAYS = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"];
 
 let selectedDate = dateISO();
@@ -218,6 +219,60 @@ function classModal(record = null) {
   );
 }
 
+/** Clases del horario oficial para `weeks` semanas desde el lunes `start`, sin repetir las que ya existen ni las que ya pasaron. */
+function scheduleClasses(start, weeks, trainerId) {
+  const exists = new Set(state.groupClasses.map((c) => c.name.toLowerCase() + "|" + c.date + "|" + c.time));
+  const series = GYM_SCHEDULE.map(() => uid());
+  const out = [];
+  for (let w = 0; w < weeks; w++) {
+    GYM_SCHEDULE.forEach(([day, time, name], i) => {
+      const date = plusDays(start, w * 7 + day);
+      const c = { date, time, duration: CLASS_TYPES[name].duration };
+      if (classStart(c).getTime() <= Date.now() || exists.has(name.toLowerCase() + "|" + date + "|" + time)) return;
+      out.push({
+        id: uid(), seriesId: weeks > 1 ? series[i] : null, trainerId, name, description: "", date, time, ...CLASS_TYPES[name],
+        booked: 0, createdAt: Date.now(),
+      });
+    });
+  }
+  return out;
+}
+
+function scheduleModal() {
+  const thisWeek = weekStartISO();
+  const form = openModal(
+    "Cargar horario del gimnasio",
+    '<p class="muted">Crea de una vez las ' + GYM_SCHEDULE.length + " clases semanales del horario oficial (mañana y tarde, de lunes a sábado). " +
+      "Las clases que ya existen o que ya pasaron no se repiten.</p>" +
+      '<div class="form-row">' +
+      field("Desde", '<select id="f-from"><option value="' + thisWeek + '">Esta semana</option><option value="' + plusDays(thisWeek, 7) + '">La próxima semana</option></select>') +
+      field("Cuántas semanas", '<select id="f-weeks"><option value="1">1 semana</option><option value="2">2 semanas</option><option value="4" selected>4 semanas</option><option value="8">8 semanas</option></select>') +
+      "</div>" +
+      field(
+        "Entrenador a cargo",
+        '<select id="f-coach">' + state.trainers.map((t) => '<option value="' + esc(t.id) + '"' + (t.id === ctx.trainerId ? " selected" : "") + ">" + esc(t.name) + "</option>").join("") + "</select>",
+      ) +
+      '<p class="field-hint" id="f-schedule-count"></p>' +
+      '<button class="btn" type="submit">Cargar horario</button>',
+    async (f) => {
+      const list = scheduleClasses(f.querySelector("#f-from").value, Number(f.querySelector("#f-weeks").value), f.querySelector("#f-coach").value || ctx.trainerId);
+      if (!list.length) return invalid(f, "f-weeks", "Esas semanas ya tienen todas las clases del horario.");
+      const ok = await insertMany("groupClasses", list);
+      selectedDate = list[0].date;
+      rerender();
+      if (!ok) return false;
+      toast(plural(list.length, "clase creada", "clases creadas") + " con el horario del gimnasio");
+    },
+  );
+  const count = () => {
+    const n = scheduleClasses(form.querySelector("#f-from").value, Number(form.querySelector("#f-weeks").value), "").length;
+    form.querySelector("#f-schedule-count").textContent = n ? "Se crearán " + plural(n, "clase", "clases") + "." : "Esas semanas ya tienen todas las clases del horario.";
+  };
+  form.querySelector("#f-from").addEventListener("change", count);
+  form.querySelector("#f-weeks").addEventListener("change", count);
+  count();
+}
+
 function attendeesModal(c) {
   const bookings = bookingsOfClass(c.id);
   const booked = new Set(bookings.map((b) => b.memberId));
@@ -296,6 +351,7 @@ export function initClasses() {
       render();
     },
     "class-new": () => classModal(),
+    "class-schedule": () => scheduleModal(),
     "class-edit": (b, id) => classById(id) && classModal(classById(id)),
     "class-delete": (b, id) => classById(id) && deleteModal(classById(id)),
     "class-delete-one": (b, id) => removeClasses([classById(id)].filter(Boolean)),
