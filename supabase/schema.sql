@@ -8,7 +8,8 @@
 -- clave pública "anon", así que lo que cada persona puede ver o cambiar lo
 -- deciden únicamente las políticas de este archivo:
 --   · Entrenadores: ven y administran socios, rutinas, agenda y evaluaciones.
---   · Socios: ven solo sus propios datos y pueden registrar sus entrenamientos.
+--   · Socios: ven solo sus propios datos, registran sus entrenamientos y
+--     reservan clases grupales (con cupo controlado por la base de datos).
 --   · Comunidad y avisos: los ve cualquier usuario con cuenta vinculada.
 --   · Una cuenta se vincula sola cuando su correo confirmado coincide con el de
 --     un socio o entrenador registrado.
@@ -151,6 +152,43 @@ create table if not exists public.fitcoin_transactions (
   )
 );
 
+create table if not exists public.evaluation_bookings (
+  id uuid primary key default gen_random_uuid(),
+  member_id uuid not null references public.members (id) on delete cascade,
+  trainer_id uuid references public.trainers (id) on delete set null,
+  date date not null,
+  "time" text not null,
+  place text,
+  note text,
+  status text not null default 'programada' check (status in ('programada', 'realizada', 'ausente')),
+  evaluation_id uuid references public.evaluations (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.group_classes (
+  id uuid primary key default gen_random_uuid(),
+  trainer_id uuid references public.trainers (id) on delete set null,
+  series_id uuid,
+  name text not null check (length(trim(name)) > 0),
+  description text,
+  date date not null,
+  "time" text not null,
+  duration int not null default 45 check (duration between 10 and 240),
+  capacity int not null default 15 check (capacity between 1 and 200),
+  place text,
+  -- Reservas hechas. Lo mantiene la base de datos (ver app.class_booking_rules).
+  booked int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.class_bookings (
+  id uuid primary key default gen_random_uuid(),
+  class_id uuid not null references public.group_classes (id) on delete cascade,
+  member_id uuid not null references public.members (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (class_id, member_id)
+);
+
 -- Cada premio se puede ganar una sola vez por día (o por semana, en el reto).
 create unique index if not exists fitcoin_once_per_day
   on public.fitcoin_transactions (member_id, kind, date)
@@ -163,6 +201,9 @@ create index if not exists evaluations_member_idx on public.evaluations (member_
 create index if not exists posts_created_idx on public.posts (created_at desc);
 create index if not exists comments_post_idx on public.post_comments (post_id);
 create index if not exists fitcoins_member_idx on public.fitcoin_transactions (member_id);
+create index if not exists eval_bookings_date_idx on public.evaluation_bookings (date);
+create index if not exists classes_date_idx on public.group_classes (date);
+create index if not exists class_bookings_member_idx on public.class_bookings (member_id);
 
 -- -----------------------------------------------------------------------------
 -- Funciones de ayuda para las políticas (schema "app", no expuesto en la API)
@@ -277,6 +318,81 @@ create trigger fitcoins_rules before insert on public.fitcoin_transactions
   for each row execute function app.check_fitcoins();
 
 -- -----------------------------------------------------------------------------
+-- Clases grupales: cupos y reservas
+-- -----------------------------------------------------------------------------
+
+-- Zona horaria del gimnasio, para saber si una clase ya comenzó.
+create or replace function app.gym_now() returns timestamp
+  language sql stable as
+$$ select (now() at time zone 'America/Santiago') $$;
+
+create or replace function app.class_booking_rules() returns trigger
+  language plpgsql security definer set search_path = public as
+$$
+declare
+  c public.group_classes;
+begin
+  if tg_op = 'INSERT' then
+    -- Bloquea la clase para que dos reservas simultáneas no pasen el cupo.
+    select * into c from public.group_classes where id = new.class_id for update;
+    if not found then
+      raise exception 'La clase no existe' using errcode = '22023';
+    end if;
+    if not app.is_trainer() then
+      if new.member_id is distinct from app.current_member_id() then
+        raise exception 'Solo puedes reservar para ti' using errcode = '42501';
+      end if;
+      if not exists (select 1 from public.members m where m.id = new.member_id and m.active) then
+        raise exception 'Tu cuenta de socio no está activa' using errcode = '22023';
+      end if;
+      if c.date + c."time"::time <= app.gym_now() then
+        raise exception 'La clase ya comenzó' using errcode = '22023';
+      end if;
+    end if;
+    if c.booked >= c.capacity then
+      raise exception 'La clase está llena' using errcode = '22023';
+    end if;
+    update public.group_classes set booked = booked + 1 where id = new.class_id;
+    return new;
+  end if;
+  -- DELETE
+  select * into c from public.group_classes where id = old.class_id for update;
+  if found then
+    if not app.is_trainer() and c.date + c."time"::time <= app.gym_now() then
+      raise exception 'La clase ya comenzó; ya no se puede cancelar' using errcode = '22023';
+    end if;
+    update public.group_classes set booked = greatest(booked - 1, 0) where id = old.class_id;
+  end if;
+  return old;
+end
+$$;
+
+drop trigger if exists class_booking_rules on public.class_bookings;
+create trigger class_booking_rules before insert or delete on public.class_bookings
+  for each row execute function app.class_booking_rules();
+
+-- Nadie cambia el contador de reservas a mano, y el cupo no puede quedar bajo él.
+create or replace function app.group_class_rules() returns trigger
+  language plpgsql as
+$$
+begin
+  if tg_op = 'INSERT' then
+    new.booked := 0;
+  elsif pg_trigger_depth() = 1 then
+    new.booked := old.booked;
+    if new.capacity < new.booked then
+      raise exception 'El cupo no puede ser menor que las reservas (%)', new.booked using errcode = '22023';
+    end if;
+  end if;
+  return new;
+end
+$$;
+
+drop trigger if exists group_class_rules on public.group_classes;
+create trigger group_class_rules before insert or update on public.group_classes
+  for each row execute function app.group_class_rules();
+
+-- -----------------------------------------------------------------------------
 -- Políticas RLS
 -- -----------------------------------------------------------------------------
 
@@ -292,6 +408,9 @@ alter table public.post_likes enable row level security;
 alter table public.broadcasts enable row level security;
 alter table public.broadcast_reads enable row level security;
 alter table public.fitcoin_transactions enable row level security;
+alter table public.evaluation_bookings enable row level security;
+alter table public.group_classes enable row level security;
+alter table public.class_bookings enable row level security;
 
 -- Borra las políticas anteriores de estas tablas para poder re-ejecutar el archivo.
 do $$
@@ -301,7 +420,8 @@ begin
     select policyname, tablename from pg_policies
      where schemaname = 'public' and tablename in (
        'trainers', 'routines', 'members', 'appointments', 'workout_sessions', 'evaluations', 'posts',
-       'post_comments', 'post_likes', 'broadcasts', 'broadcast_reads', 'fitcoin_transactions')
+       'post_comments', 'post_likes', 'broadcasts', 'broadcast_reads', 'fitcoin_transactions',
+       'evaluation_bookings', 'group_classes', 'class_bookings')
   loop
     execute format('drop policy %I on public.%I', p.policyname, p.tablename);
   end loop;
@@ -391,6 +511,27 @@ create policy "fitcoins: leer" on public.fitcoin_transactions for select to auth
 create policy "fitcoins: ganar o canjear" on public.fitcoin_transactions for insert to authenticated
   with check (app.is_trainer() or (member_id = app.current_member_id() and user_id = auth.uid()));
 create policy "fitcoins: entrenador corrige" on public.fitcoin_transactions for delete to authenticated using (app.is_trainer());
+
+-- Agenda de evaluaciones: la administra el equipo; cada socio ve las suyas.
+create policy "eval_bookings: leer" on public.evaluation_bookings for select to authenticated
+  using (app.is_trainer() or member_id = app.current_member_id());
+create policy "eval_bookings: entrenador crea" on public.evaluation_bookings for insert to authenticated with check (app.is_trainer());
+create policy "eval_bookings: entrenador edita" on public.evaluation_bookings for update to authenticated using (app.is_trainer()) with check (app.is_trainer());
+create policy "eval_bookings: entrenador borra" on public.evaluation_bookings for delete to authenticated using (app.is_trainer());
+
+-- Clases grupales: todos las ven; el equipo las crea y edita.
+create policy "classes: leer" on public.group_classes for select to authenticated using (app.is_linked());
+create policy "classes: entrenador crea" on public.group_classes for insert to authenticated with check (app.is_trainer());
+create policy "classes: entrenador edita" on public.group_classes for update to authenticated using (app.is_trainer()) with check (app.is_trainer());
+create policy "classes: entrenador borra" on public.group_classes for delete to authenticated using (app.is_trainer());
+
+-- Reservas: cada socio reserva y cancela las suyas; el equipo ve y ajusta todas.
+create policy "class_bookings: leer" on public.class_bookings for select to authenticated
+  using (app.is_trainer() or member_id = app.current_member_id());
+create policy "class_bookings: reservar" on public.class_bookings for insert to authenticated
+  with check (app.is_trainer() or member_id = app.current_member_id());
+create policy "class_bookings: cancelar" on public.class_bookings for delete to authenticated
+  using (app.is_trainer() or member_id = app.current_member_id());
 
 -- -----------------------------------------------------------------------------
 -- Primer entrenador (administrador)

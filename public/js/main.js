@@ -12,6 +12,8 @@ import { initAgenda } from "./views/agenda.js";
 import { initProgress } from "./views/progress.js";
 import { initEvaluations } from "./views/evaluations.js";
 import { initCommunity } from "./views/community.js";
+import { initEvalAgenda } from "./views/evalagenda.js";
+import { initClasses } from "./views/classes.js";
 
 function dismissSplash() {
   $("linefit-splash")?.classList.add("is-dismissed");
@@ -55,6 +57,8 @@ async function start() {
   initProgress();
   initEvaluations();
   initCommunity();
+  initEvalAgenda();
+  initClasses();
   initAuth(showApp);
 
   let result;

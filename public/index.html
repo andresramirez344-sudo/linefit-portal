@@ -96,6 +96,14 @@
               ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9v6M3 10v4M18 9v6M21 10v4M6 12h12" /></svg></span
             >Entrenar
           </button>
+          <button data-page="clases">
+            <span class="ico"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="9" cy="7" r="3" />
+                <circle cx="17" cy="9" r="2.5" />
+                <path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M15 14.5a4 4 0 0 1 6 3.5v1" /></svg></span
+            >Clases
+          </button>
           <button data-page="comunidad">
             <span class="ico"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -306,7 +314,11 @@
                 <h1 id="routine-title">Rutinas</h1>
                 <p id="routine-description">Usa plantillas, ajusta los ejercicios y asígnalas a tus socios.</p>
               </div>
-              <div class="actions"><button class="btn light trainer-only" data-goto="entrenamiento" type="button">▶ Registrar entrenamiento</button><button class="btn trainer-only" id="new-routine" type="button">＋ Crear rutina</button></div>
+              <div class="actions">
+                <button class="btn light trainer-only" data-goto="entrenamiento" type="button">
+                  ▶ Registrar entrenamiento</button
+                ><button class="btn trainer-only" id="new-routine" type="button">＋ Crear rutina</button>
+              </div>
             </div>
             <div class="toolbar trainer-only">
               <input class="search" placeholder="Buscar rutina…" id="routine-search" /><select
@@ -658,9 +670,11 @@
               <div class="actions">
                 <select class="select trainer-only" id="evaluation-filter">
                   <option value="all">Todos los socios</option></select
+                ><button class="btn light trainer-only" data-act="open-eval-agenda">📅 Agenda de evaluaciones</button
                 ><button class="btn trainer-only" id="add-evaluation">＋ Nueva evaluación</button>
               </div>
             </div>
+            <div class="card next-eval hidden" id="next-eval"></div>
             <div class="grid progresssummary" id="inbody-summary"></div>
             <div class="card">
               <div class="cardhead">
@@ -677,32 +691,131 @@
               <div>
                 <div class="eyebrow">Organización semanal</div>
                 <h1>Agenda</h1>
-                <p>Calendario de sesiones y agenda del equipo.</p>
+                <p>Sesiones personales y calendario de evaluaciones del equipo.</p>
               </div>
-              <div class="actions">
+              <div class="actions plan-sessions-only">
                 <button class="btn light" id="prevweek">← Semana anterior</button
                 ><button class="btn" id="add-session">＋ Agendar sesión</button>
               </div>
+              <div class="actions plan-evals-only">
+                <button class="btn" data-act="eval-book-new">＋ Agendar evaluación</button>
+              </div>
+            </div>
+            <div class="community-tabs plan-tabs" role="tablist" aria-label="Secciones de la agenda">
+              <button class="community-tab active" role="tab" aria-selected="true" data-plan-tab="sesiones">
+                Sesiones personales</button
+              ><button class="community-tab" role="tab" aria-selected="false" data-plan-tab="evaluaciones">
+                Evaluaciones
+              </button>
+            </div>
+            <div class="plan-sessions-only">
+              <div class="card">
+                <div class="cardhead">
+                  <div>
+                    <h2 id="week-title">Semana actual</h2>
+                    <span class="sub" id="plan-month"></span>
+                  </div>
+                  <button class="link" id="nextweek">Semana siguiente →</button>
+                </div>
+                <div class="dayrow" id="dayrow"></div>
+              </div>
+              <div class="card" style="margin-top: 17px">
+                <div class="cardhead">
+                  <div>
+                    <h2 id="agenda-title">Agenda de hoy</h2>
+                    <span class="sub" id="agenda-date"></span>
+                  </div>
+                  <span class="pill red" id="agenda-count"></span>
+                </div>
+                <div class="planitems" id="plan-appointments"></div>
+              </div>
+            </div>
+            <div class="plan-evals-only">
+              <div class="calendar-layout">
+                <div class="card calendar-card">
+                  <div class="cardhead">
+                    <div>
+                      <h2 id="evalcal-month">Mes</h2>
+                      <span class="sub" id="evalcal-sub"></span>
+                    </div>
+                    <div class="row calendar-nav">
+                      <button class="btn light small" data-act="evalcal-shift" data-id="-1" aria-label="Mes anterior">
+                        ‹</button
+                      ><button class="btn light small" data-act="evalcal-today">Hoy</button
+                      ><button class="btn light small" data-act="evalcal-shift" data-id="1" aria-label="Mes siguiente">
+                        ›
+                      </button>
+                    </div>
+                  </div>
+                  <div class="calendar" id="evalcal-grid" role="grid"></div>
+                  <div class="calendar-legend">
+                    <span><i class="dot programada"></i>Agendada</span
+                    ><span><i class="dot realizada"></i>Realizada</span
+                    ><span><i class="dot ausente"></i>No asistió</span>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="cardhead">
+                    <div>
+                      <h2 id="evalday-title">Evaluaciones del día</h2>
+                      <span class="sub" id="evalday-date"></span>
+                    </div>
+                    <span class="pill red" id="evalday-count"></span>
+                  </div>
+                  <div class="planitems" id="evalday-list"></div>
+                </div>
+              </div>
+              <div class="card" style="margin-top: 17px">
+                <div class="cardhead">
+                  <div>
+                    <h2>Socios por evaluar</h2>
+                    <span class="sub">Sin evaluación en los últimos 30 días y sin hora agendada</span>
+                  </div>
+                </div>
+                <div class="planitems" id="evalpending-list"></div>
+              </div>
+            </div>
+          </section>
+          <section class="section" id="page-clases">
+            <div class="pagehead">
+              <div>
+                <div class="eyebrow">Clases grupales</div>
+                <h1>Clases</h1>
+                <p id="classes-description">Revisa el horario de la semana y reserva tu cupo.</p>
+              </div>
+              <div class="actions">
+                <button class="btn light" data-act="classes-week" data-id="-1">← Semana anterior</button
+                ><button class="btn trainer-only" data-act="class-new">＋ Nueva clase</button>
+              </div>
+            </div>
+            <div class="card member-only my-classes-card">
+              <div class="cardhead">
+                <div>
+                  <h2>Mis reservas</h2>
+                  <span class="sub">Puedes cancelar hasta que empiece la clase</span>
+                </div>
+              </div>
+              <div class="planitems" id="my-classes"></div>
             </div>
             <div class="card">
               <div class="cardhead">
                 <div>
-                  <h2 id="week-title">Semana actual</h2>
-                  <span class="sub" id="plan-month"></span>
+                  <h2 id="classes-week-title">Semana actual</h2>
+                  <span class="sub" id="classes-month"></span>
                 </div>
-                <button class="link" id="nextweek">Semana siguiente →</button>
+                <button class="link" data-act="classes-week" data-id="1">Semana siguiente →</button>
               </div>
-              <div class="dayrow" id="dayrow"></div>
+              <div class="dayrow" id="classes-dayrow"></div>
             </div>
             <div class="card" style="margin-top: 17px">
               <div class="cardhead">
                 <div>
-                  <h2 id="agenda-title">Agenda de hoy</h2>
-                  <span class="sub" id="agenda-date"></span>
+                  <h2 id="classes-day-title">Clases de hoy</h2>
+                  <span class="sub" id="classes-day-date"></span>
                 </div>
-                <span class="pill red" id="agenda-count"></span>
+                <span class="pill red" id="classes-day-count"></span>
               </div>
-              <div class="planitems" id="plan-appointments"></div>
+              <div class="class-list" id="classes-list"></div>
             </div>
           </section>
         </div>
@@ -717,6 +830,13 @@
           <span
             ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9v6M3 10v4M18 9v6M21 10v4M6 12h12" /></svg></span
           >Entrenar</button
+        ><button data-page="clases">
+          <span
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="7" r="3" />
+              <circle cx="17" cy="9" r="2.5" />
+              <path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M15 14.5a4 4 0 0 1 6 3.5v1" /></svg></span
+          >Clases</button
         ><button data-page="comunidad">
           <span
             ><svg viewBox="0 0 24 24" aria-hidden="true">

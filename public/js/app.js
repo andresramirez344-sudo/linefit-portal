@@ -19,6 +19,7 @@ const PAGE_NAMES = {
   inicio: "Inicio",
   socios: "Socios",
   rutinas: "Entrenar",
+  clases: "Clases grupales",
   entrenamiento: "Entrenamiento",
   comunidad: "Comunidad",
   progreso: "Progreso",

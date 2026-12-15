@@ -1,7 +1,7 @@
 // Evaluaciones InBody.
-import { $, esc, uid, dateISO, prettyDate, toast } from "../util.js";
-import { state, save, remove } from "../store.js";
-import { isTrainer, isMember, memberById, visibleMembers, evaluationScope } from "../data.js";
+import { $, esc, uid, dateISO, prettyDate, capitalize, toast } from "../util.js";
+import { state, ctx, save, remove } from "../store.js";
+import { isTrainer, isMember, memberById, trainerById, visibleMembers, evaluationScope, nextEvalBooking } from "../data.js";
 import { actions, registerView, rerender } from "../app.js";
 import { openModal, field, invalid } from "../modal.js";
 
@@ -44,7 +44,21 @@ function renderSummary(list) {
   }).join("");
 }
 
+function renderNextEval() {
+  const card = $("next-eval");
+  const booking = isMember() ? nextEvalBooking(ctx.memberId) : null;
+  card.classList.toggle("hidden", !booking);
+  if (!booking) return;
+  const coach = trainerById(booking.trainerId)?.name;
+  card.innerHTML =
+    '<div class="next-eval-icon" aria-hidden="true">📅</div><div><small>Tu próxima evaluación</small><strong>' +
+    esc(capitalize(prettyDate(booking.date))) + " · " + esc(booking.time) + "</strong><span>" +
+    esc([booking.place || "Linefit", coach ? "con " + coach : ""].filter(Boolean).join(" · ")) +
+    "</span>" + (booking.note ? "<span>" + esc(booking.note) + "</span>" : "") + "</div>";
+}
+
 function render() {
+  renderNextEval();
   if (isTrainer()) renderFilter();
   const list = scoped();
   renderSummary(list);
@@ -68,11 +82,17 @@ function render() {
     : '<p class="empty">' + (isMember() ? "Aún no tienes evaluaciones registradas." : "No hay evaluaciones para mostrar.") + "</p>";
 }
 
-function evaluationModal(record = null) {
-  const members = visibleMembers();
+/**
+ * Ficha para registrar o editar una evaluación.
+ * `preset` permite venir desde la agenda: { memberId, date, onSaved(evaluation) }.
+ */
+export function evaluationModal(record = null, preset = {}) {
+  const members = visibleMembers().filter((m) => m.active || m.id === record?.memberId || m.id === preset.memberId);
+  const presetMember = preset.memberId && !members.some((m) => m.id === preset.memberId) ? memberById(preset.memberId) : null;
+  if (presetMember) members.unshift(presetMember);
   if (!members.length) return toast("Primero agrega socios para registrar evaluaciones");
   const filter = $("evaluation-filter").value;
-  const selected = record?.memberId || (filter && filter !== "all" ? filter : members[0].id);
+  const selected = record?.memberId || preset.memberId || (filter && filter !== "all" ? filter : members[0].id);
   const num = (id, label, value, attrs) =>
     field(label, '<input id="' + id + '" type="number" inputmode="decimal" ' + attrs + ' value="' + esc(value ?? "") + '">');
   openModal(
@@ -83,7 +103,7 @@ function evaluationModal(record = null) {
         members.map((m) => '<option value="' + esc(m.id) + '"' + (m.id === selected ? " selected" : "") + ">" + esc(m.name) + "</option>").join("") +
         "</select>",
     ) +
-      field("Fecha", '<input id="f-date" type="date" required max="' + dateISO() + '" value="' + esc(record?.date || dateISO()) + '">') +
+      field("Fecha", '<input id="f-date" type="date" required max="' + dateISO() + '" value="' + esc(record?.date || preset.date || dateISO()) + '">') +
       '<div class="row form-row">' +
       num("f-weight", "Peso (kg)", record?.weight, 'min="20" max="300" step="0.1" required placeholder="68.4"') +
       num("f-fat", "Grasa corporal (%)", record?.fat, 'min="2" max="70" step="0.1" required placeholder="28.5"') +
@@ -113,6 +133,7 @@ function evaluationModal(record = null) {
         note: f.querySelector("#f-note").value.trim(),
       };
       if (!(await save("evaluations", obj))) return false;
+      if (preset.onSaved) await preset.onSaved(obj);
       rerender();
       toast(record ? "Evaluación actualizada" : "Evaluación InBody guardada");
     },

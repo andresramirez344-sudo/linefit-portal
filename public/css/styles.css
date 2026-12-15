@@ -5222,3 +5222,331 @@ textarea {
   margin-top: 15px;
   padding: 14px;
 }
+
+/* --- Agenda: pestañas y calendario de evaluaciones --- */
+.pill.blue {
+  background: #16283d;
+  color: #6cb4ff;
+}
+.pill.neutral {
+  background: #242424;
+  color: #b4b4b4;
+}
+.btn.small {
+  min-height: 36px;
+  padding: 7px 12px;
+}
+#page-plan[data-plan-tab="sesiones"] .plan-evals-only,
+#page-plan[data-plan-tab="evaluaciones"] .plan-sessions-only,
+#page-plan:not([data-plan-tab]) .plan-evals-only {
+  display: none;
+}
+.calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 17px;
+  align-items: start;
+}
+.calendar-nav {
+  gap: 6px;
+}
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 20px 14px;
+}
+.calendar-weekday {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 4px 0;
+}
+.calendar-day {
+  font: inherit;
+  cursor: pointer;
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+  max-height: 74px;
+  width: 100%;
+  border: 1px solid #2c2c2c;
+  border-radius: 12px;
+  background: #151515;
+  color: var(--ink);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  padding: 6px 2px;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.calendar-day b {
+  font-size: 14px;
+}
+.calendar-day:hover {
+  border-color: #4a4a4a;
+}
+.calendar-day.outside {
+  opacity: 0.38;
+}
+.calendar-day.has-items {
+  background: #1b1416;
+  border-color: #3d2427;
+}
+.calendar-day.is-today {
+  border-color: var(--red);
+}
+.calendar-day.is-today b {
+  color: #ff6970;
+}
+.calendar-day.selected {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.calendar-day.selected b {
+  color: #fff;
+}
+.calendar-day .dots {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  min-height: 8px;
+}
+.calendar-day em {
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 700;
+}
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6cb4ff;
+}
+.dot.realizada {
+  background: #32c579;
+}
+.dot.ausente {
+  background: #ff6169;
+}
+.calendar-day.selected .dot {
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 0 20px 18px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.calendar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.eval-item {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.eval-item-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.eval-item.status-realizada,
+.eval-item.status-ausente {
+  opacity: 0.85;
+}
+.empty-card {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.next-eval {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 18px 20px;
+  margin-bottom: 17px;
+  border-color: #23405f;
+  background: linear-gradient(120deg, #13202e, #141414);
+}
+.next-eval.hidden {
+  display: none;
+}
+.next-eval-icon {
+  font-size: 28px;
+}
+.next-eval small {
+  color: #6cb4ff;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+.next-eval strong {
+  display: block;
+  font-size: 18px;
+  margin: 3px 0;
+}
+.next-eval span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* --- Clases grupales --- */
+.day.has-booking {
+  box-shadow: inset 0 -3px 0 #32c579;
+}
+.my-classes-card {
+  margin-bottom: 17px;
+}
+.class-list {
+  display: grid;
+  gap: 10px;
+  padding: 0 20px 20px;
+}
+.class-card {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid #2c2c2c;
+  border-radius: 16px;
+  background: #151515;
+}
+.class-card.is-booked {
+  border-color: #1f5a3c;
+  background: linear-gradient(120deg, #12201a, #151515);
+}
+.class-card.is-past {
+  opacity: 0.55;
+}
+.class-time {
+  display: grid;
+  text-align: center;
+  border-right: 1px solid #2c2c2c;
+  padding-right: 12px;
+}
+.class-time b {
+  font-size: 17px;
+}
+.class-time small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.class-info h3 {
+  margin: 0 0 3px;
+  font-size: 16px;
+}
+.class-info > small {
+  color: var(--muted);
+}
+.class-description {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #c9c9c9;
+}
+.capacity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 9px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.capacity .bar {
+  flex: 0 1 140px;
+  height: 6px;
+  border-radius: 9px;
+  background: #2a2a2a;
+  overflow: hidden;
+}
+.capacity .bar i {
+  display: block;
+  height: 100%;
+  background: #32c579;
+  border-radius: inherit;
+}
+.class-card.is-full .capacity .bar i {
+  background: var(--red);
+}
+.class-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.attendee-list {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 14px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.attendee {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid #2c2c2c;
+  border-radius: 12px;
+}
+.modal-actions {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+}
+.btn.danger-btn {
+  background: #b81d28;
+}
+
+@media (max-width: 900px) {
+  .calendar-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .calendar {
+    gap: 4px;
+    padding: 0 12px 12px;
+  }
+  .calendar-day {
+    border-radius: 10px;
+    padding: 4px 1px;
+  }
+  .calendar-day b {
+    font-size: 13px;
+  }
+  .calendar-legend {
+    padding: 0 14px 16px;
+  }
+  .class-list {
+    padding: 0 14px 16px;
+  }
+  .class-card {
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 12px;
+    padding: 13px;
+  }
+  .class-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .class-actions .btn {
+    flex: 1;
+  }
+  .eval-item-actions {
+    justify-content: flex-start;
+  }
+}

@@ -20,10 +20,13 @@ const TABLES = {
   posts: "posts",
   broadcasts: "broadcasts",
   coinTx: "fitcoin_transactions",
+  evalBookings: "evaluation_bookings",
+  groupClasses: "group_classes",
+  classBookings: "class_bookings",
 };
 
 /** Campos que se calculan al leer y no existen como columna. */
-const DERIVED = { posts: ["likes", "likedByMe", "comments"] };
+const DERIVED = { posts: ["likes", "likedByMe", "comments"], groupClasses: ["booked"] };
 
 const LOCAL_KEY = "linefit_portal_v5";
 const PREFS_KEY = "linefit_prefs_v1";
@@ -39,6 +42,9 @@ const emptyState = () => ({
   broadcasts: [],
   broadcastReads: [],
   coinTx: [],
+  evalBookings: [],
+  groupClasses: [],
+  classBookings: [],
 });
 
 export const state = emptyState();
@@ -130,12 +136,25 @@ function loadLocal() {
   } catch {
     data = null;
   }
+  if (data && !data.groupClasses) addDemoAgenda(data);
   Object.assign(state, emptyState(), data || demoData());
   const pick = (list, id) => (list.some((x) => x.id === id) ? id : list[0]?.id || null);
   ctx.mode = "demo";
   ctx.role = prefs.demoRole === "member" ? "member" : DEMO_DEFAULTS.role;
   ctx.trainerId = pick(state.trainers, prefs.demoTrainerId || DEMO_DEFAULTS.trainerId);
   ctx.memberId = pick(state.members, prefs.demoMemberId || DEMO_DEFAULTS.memberId);
+}
+
+/** Los datos de demostración guardados antes de existir las clases reciben ejemplos. */
+function addDemoAgenda(data) {
+  const seed = demoData();
+  const members = new Set((data.members || []).map((m) => m.id));
+  const trainers = new Set((data.trainers || []).map((t) => t.id));
+  data.evalBookings = seed.evalBookings.filter((b) => members.has(b.memberId) && trainers.has(b.trainerId));
+  data.classBookings = seed.classBookings.filter((b) => members.has(b.memberId));
+  data.groupClasses = seed.groupClasses
+    .filter((c) => trainers.has(c.trainerId))
+    .map((c) => ({ ...c, booked: data.classBookings.filter((b) => b.classId === c.id).length }));
 }
 
 function persistLocal() {
@@ -184,10 +203,13 @@ async function loadCloud() {
     all("broadcasts", (q) => q.order("created_at", { ascending: false }).limit(50)),
     sb.from("broadcast_reads").select("broadcast_id"),
     all("fitcoin_transactions"),
+    all("evaluation_bookings", (q) => q.gte("date", daysAgoISO(120))),
+    all("group_classes", (q) => q.gte("date", daysAgoISO(60))),
+    all("class_bookings", (q) => q.gte("created_at", new Date(Date.now() - 120 * 86400000).toISOString())),
   ]);
   const failed = results.find((r) => r.error);
   if (failed) throw failed.error;
-  const [trainers, members, routines, appointments, sessions, evaluations, posts, broadcasts, reads, coinTx] =
+  const [trainers, members, routines, appointments, sessions, evaluations, posts, broadcasts, reads, coinTx, evalBookings, groupClasses, classBookings] =
     results.map((r) => r.data || []);
   const byNewest = (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
   Object.assign(state, {
@@ -211,6 +233,9 @@ async function loadCloud() {
     broadcasts: broadcasts.map(fromRow).sort(byNewest),
     broadcastReads: reads.map((r) => r.broadcast_id),
     coinTx: coinTx.map(fromRow).sort(byNewest),
+    evalBookings: evalBookings.map(fromRow),
+    groupClasses: groupClasses.map(fromRow),
+    classBookings: classBookings.map(fromRow),
   });
 }
 
@@ -414,4 +439,42 @@ export function markBroadcastRead(id) {
     () => sb.from("broadcast_reads").insert({ broadcast_id: id }),
     () => state.broadcastReads.splice(state.broadcastReads.indexOf(id), 1),
   );
+}
+
+/** Reserva un cupo en una clase grupal. La base de datos vuelve a revisar el cupo. */
+export function bookClass(cls, booking) {
+  state.classBookings.push(booking);
+  cls.booked = (cls.booked || 0) + 1;
+  return commit(
+    () => sb.from("class_bookings").insert(toRow("classBookings", booking)),
+    () => {
+      state.classBookings.splice(state.classBookings.indexOf(booking), 1);
+      cls.booked = Math.max(0, cls.booked - 1);
+    },
+  );
+}
+
+/** Cancela una reserva y libera el cupo. */
+export function cancelClassBooking(cls, booking) {
+  const i = state.classBookings.indexOf(booking);
+  if (i < 0) return Promise.resolve(true);
+  state.classBookings.splice(i, 1);
+  if (cls) cls.booked = Math.max(0, (cls.booked || 0) - 1);
+  return commit(
+    () => expectRows(sb.from("class_bookings").delete().eq("id", booking.id).select("id")),
+    () => {
+      state.classBookings.splice(i, 0, booking);
+      if (cls) cls.booked += 1;
+    },
+  );
+}
+
+/** Borra una clase y sus reservas. */
+export async function removeClass(id) {
+  const kept = state.classBookings.filter((b) => b.classId !== id);
+  const dropped = state.classBookings.filter((b) => b.classId === id);
+  state.classBookings.splice(0, state.classBookings.length, ...kept);
+  if (await remove("groupClasses", id)) return true;
+  state.classBookings.push(...dropped);
+  return false;
 }

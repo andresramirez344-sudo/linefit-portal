@@ -15,7 +15,9 @@ import {
   sessionScope,
   evaluationScope,
   appointmentScope,
+  evalBookingScope,
 } from "../data.js";
+import { state, ctx } from "../store.js";
 import { registerView } from "../app.js";
 
 function renderHeader() {
@@ -73,19 +75,26 @@ function renderActivity() {
 
 function renderHomeAgenda() {
   const today = dateISO();
-  const items = appointmentScope()
-    .filter((a) => a.date === today)
-    .sort((a, b) => a.time.localeCompare(b.time));
+  const items = [
+    ...appointmentScope()
+      .filter((a) => a.date === today)
+      .map((a) => ({ time: a.time, icon: "◷", title: a.title, detail: (memberById(a.memberId)?.name || "Socio") + " · " + (a.place || "Linefit") })),
+    ...evalBookingScope()
+      .filter((b) => b.date === today && b.status === "programada")
+      .map((b) => ({ time: b.time, icon: "◎", title: "Evaluación InBody", detail: (memberById(b.memberId)?.name || "Socio") + " · " + (b.place || "Linefit") })),
+    ...state.groupClasses
+      .filter((c) => c.date === today && c.trainerId === ctx.trainerId)
+      .map((c) => ({ time: c.time, icon: "◉", title: "Clase de " + c.name, detail: c.booked + "/" + c.capacity + " cupos · " + (c.place || "Linefit") })),
+  ].sort((a, b) => a.time.localeCompare(b.time));
   $("home-agenda").innerHTML = items.length
     ? items
         .map(
-          (a) =>
-            '<div class="session"><div class="sessionico">◷</div><div><strong>' + esc(a.title) + "</strong><small>" +
-            esc(memberById(a.memberId)?.name || "Socio") + " · " + esc(a.place || "Linefit") +
-            '</small></div><span class="time">' + esc(a.time) + "</span></div>",
+          (x) =>
+            '<div class="session"><div class="sessionico">' + x.icon + "</div><div><strong>" + esc(x.title) + "</strong><small>" +
+            esc(x.detail) + '</small></div><span class="time">' + esc(x.time) + "</span></div>",
         )
         .join("")
-    : '<p class="empty">No tienes sesiones agendadas para hoy.</p>';
+    : '<p class="empty">No tienes sesiones, evaluaciones ni clases para hoy.</p>';
 }
 
 function renderMemberSummary() {

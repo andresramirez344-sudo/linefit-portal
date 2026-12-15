@@ -1,8 +1,45 @@
 // Datos de ejemplo del modo demostración. No se usan con Supabase.
-import { dateISO, daysAgoISO } from "./util.js";
+import { dateISO, daysAgoISO, weekStartISO } from "./util.js";
 
 const DAY = 86400000;
 const month = (y, m) => new Date(y, m - 1, 5, 12).getTime();
+
+/** Fecha a `n` días de `from` (AAAA-MM-DD). */
+const plusDays = (from, n) => {
+  const d = new Date(from + "T12:00:00");
+  d.setDate(d.getDate() + n);
+  return dateISO(d);
+};
+
+/** Horario semanal de ejemplo: [día (0 = lunes), hora, clase, entrenador, minutos, cupo, sala]. */
+const CLASS_PLAN = [
+  [0, "07:30", "Funcional", "t1", 45, 14, "Sala funcional"],
+  [0, "19:00", "Spinning", "t2", 45, 18, "Sala ciclismo"],
+  [1, "18:30", "HIIT", "t3", 40, 12, "Sala funcional"],
+  [2, "07:30", "Funcional", "t1", 45, 14, "Sala funcional"],
+  [2, "20:00", "Yoga", "t2", 60, 15, "Sala 2"],
+  [3, "19:00", "Spinning", "t2", 45, 18, "Sala ciclismo"],
+  [4, "18:00", "Cross training", "t3", 50, 12, "Zona fuerza"],
+  [5, "10:00", "Pilates", "t1", 50, 10, "Sala 2"],
+];
+
+function demoClasses(now) {
+  const groupClasses = [];
+  const classBookings = [];
+  for (const week of [0, 1]) {
+    CLASS_PLAN.forEach(([day, time, name, trainerId, duration, capacity, place], i) => {
+      const id = "g" + week + "-" + i;
+      groupClasses.push({
+        id, seriesId: "serie-" + i, trainerId, name, date: plusDays(weekStartISO(), week * 7 + day), time, duration, capacity, place,
+        description: "", booked: 0, createdAt: now,
+      });
+      // Algunos socios ya reservaron.
+      ["m2", "m3", "m5"].slice(0, (i + week) % 4).forEach((memberId) => classBookings.push({ id: id + "-" + memberId, classId: id, memberId, createdAt: now }));
+    });
+  }
+  for (const c of groupClasses) c.booked = classBookings.filter((b) => b.classId === c.id).length;
+  return { groupClasses, classBookings };
+}
 
 export function demoData() {
   const today = dateISO();
@@ -91,6 +128,12 @@ export function demoData() {
       },
     ],
     broadcastReads: [],
+    evalBookings: [
+      { id: "eb1", memberId: "m4", trainerId: "t1", date: plusDays(today, 2), time: "10:00", place: "Sala de evaluación", note: "Primera evaluación", status: "programada", createdAt: now },
+      { id: "eb2", memberId: "m1", trainerId: "t1", date: plusDays(today, 16), time: "18:30", place: "Sala de evaluación", note: "Control mensual", status: "programada", createdAt: now },
+      { id: "eb3", memberId: "m2", trainerId: "t2", date: plusDays(today, 5), time: "09:00", place: "Sala de evaluación", note: "", status: "programada", createdAt: now },
+    ],
+    ...demoClasses(now),
     coinTx: [
       { id: "x1", memberId: "m1", kind: "bonus", label: "Bienvenida a Linefit", amount: 300, date: daysAgoISO(30), createdAt: now - 30 * DAY },
       { id: "x2", memberId: "m1", kind: "session", label: "Entrenamiento guardado", amount: 20, date: daysAgoISO(1), createdAt: now - DAY },

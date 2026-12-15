@@ -63,3 +63,7 @@ Si alguien crea una cuenta con un correo que no está registrado, verá el mensa
 - Los Fitcoins tienen montos fijos, un premio por día y no permiten canjear sin saldo.
 - Nadie puede publicar a nombre de otro socio. El autor o un entrenador puede borrar una publicación.
 - Quien no tiene cuenta vinculada no ve nada.
+
+## Actualizar la base de datos
+
+Cuando la app reciba funciones nuevas (por ejemplo, la agenda de evaluaciones y las clases grupales), vuelve a abrir **SQL Editor**, pega el archivo `supabase/schema.sql` completo y presiona **Run**. Se puede ejecutar varias veces: crea solo lo que falta y no borra datos.

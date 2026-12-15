@@ -69,3 +69,35 @@ export const coinBalance = () => myCoinTx().reduce((n, x) => n + Number(x.amount
 export const earnedToday = (kind) => myCoinTx().some((x) => x.kind === kind && x.date === dateISO());
 export const weeklyBonusDone = () => myCoinTx().some((x) => x.kind === "weekly" && x.date === weekStartISO());
 export const sessionsThisWeek = () => sessionScope().filter((s) => s.date >= weekStartISO()).length;
+
+// --- Agenda de evaluaciones ---------------------------------------------------
+
+/** Evaluaciones agendadas que le tocan a quien usa la app. */
+export const evalBookingScope = () =>
+  state.evalBookings.filter((b) => (isMember() ? b.memberId === ctx.memberId : b.trainerId === ctx.trainerId || inScope(b.memberId)));
+
+/** Próxima evaluación agendada de un socio (de hoy en adelante). */
+export const nextEvalBooking = (memberId) =>
+  state.evalBookings
+    .filter((b) => b.memberId === memberId && b.status === "programada" && b.date >= dateISO())
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0] || null;
+
+// --- Clases grupales ----------------------------------------------------------
+
+export const classById = (id) => state.groupClasses.find((c) => c.id === id);
+export const bookingsOfClass = (classId) => state.classBookings.filter((b) => b.classId === classId);
+export const myClassBooking = (classId) => state.classBookings.find((b) => b.classId === classId && b.memberId === ctx.memberId);
+export const spotsLeft = (c) => Math.max(0, Number(c.capacity || 0) - Number(c.booked || 0));
+
+/** Fecha y hora de inicio de la clase. */
+export const classStart = (c) => new Date(c.date + "T" + (c.time || "00:00") + ":00");
+export const classEnd = (c) => new Date(classStart(c).getTime() + Number(c.duration || 0) * 60000);
+export const classStarted = (c) => classStart(c).getTime() <= Date.now();
+
+/** Clases reservadas por el socio conectado que aún no terminan. */
+export const myUpcomingClasses = () =>
+  state.classBookings
+    .filter((b) => b.memberId === ctx.memberId)
+    .map((b) => ({ booking: b, cls: classById(b.classId) }))
+    .filter((x) => x.cls && classEnd(x.cls).getTime() > Date.now())
+    .sort((a, b) => classStart(a.cls) - classStart(b.cls));

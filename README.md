@@ -19,13 +19,16 @@ Para pasar al modo nube, sigue la guía [docs/SUPABASE.md](docs/SUPABASE.md).
 - Panel con socios activos, rutinas asignadas, evaluaciones y asistencia semanal.
 - Alta y edición de socios (con foto), activar o desactivar.
 - Rutinas por días, asignación a socios.
-- Registro de entrenamientos en sala, agenda semanal, evaluaciones InBody.
+- Registro de entrenamientos en sala, agenda semanal de sesiones personales y evaluaciones InBody.
+- Agenda de evaluaciones en calendario mensual: agendar, reagendar, marcar "no asistió" y registrar el resultado InBody desde la misma hora agendada. Lista de socios sin evaluación en 30 días.
+- Clases grupales: horario semanal, cupos, clases que se repiten cada semana, lista de asistentes (agregar o quitar socios).
 - Avisos para todos los socios, moderación del muro y vista de canjes de Fitcoins.
 
 **Socio**
 - Su rutina guiada, con descanso cronometrado y "última vez" por ejercicio.
 - Registro de sus series (kg, repeticiones, esfuerzo) y de la duración real.
-- Su progreso y sus evaluaciones InBody.
+- Su progreso, sus evaluaciones InBody y la fecha de su próxima evaluación.
+- Reserva de clases grupales con cupos en tiempo real; puede cancelar hasta que empiece la clase.
 - Muro de la comunidad, avisos y Fitcoins (asistencia, entrenamientos, publicaciones, reto semanal y canjes).
 
 ## Estructura
@@ -45,7 +48,7 @@ public/                     Todo lo que se publica
   js/auth.js                Inicio de sesión, registro y recuperación de contraseña
   js/modal.js               Ventanas de formularios
   js/seed.js                Datos de ejemplo del modo demostración
-  js/views/*.js             Una vista por sección (inicio, socios, rutinas…)
+  js/views/*.js             Una vista por sección (inicio, socios, rutinas, clases, agenda…)
   js/vendor/supabase.js     Librería oficial de Supabase (MIT)
   assets/                   Logo, fotos e íconos
 supabase/schema.sql         Tablas y reglas de seguridad de la base de datos
