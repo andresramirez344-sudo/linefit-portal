@@ -318,8 +318,9 @@ create trigger fitcoins_rules before insert on public.fitcoin_transactions
   for each row execute function app.check_fitcoins();
 
 -- -----------------------------------------------------------------------------
--- Progresión de rutinas: cada rutina puede durar un bloque de semanas y, al
--- terminarlo, el socio pasa automáticamente a la rutina siguiente.
+-- Progresión de rutinas: cada rutina puede tener un bloque (por ejemplo, 4–6
+-- semanas). Cuando el socio registra todos sus entrenamientos (semanas máximas
+-- × días por semana), pasa automáticamente a la rutina siguiente.
 -- -----------------------------------------------------------------------------
 
 alter table public.routines add column if not exists block_name text;
@@ -328,42 +329,37 @@ alter table public.routines add column if not exists block_weeks int check (bloc
 alter table public.routines add column if not exists next_routine_id uuid references public.routines (id) on delete set null;
 alter table public.members add column if not exists routine_started date;
 alter table public.members add column if not exists prev_routine_id uuid references public.routines (id) on delete set null;
+alter table public.workout_sessions add column if not exists routine_id uuid references public.routines (id) on delete set null;
 
--- Cambia de rutina a los socios que ya cumplieron su bloque. Devuelve cuántos cambiaron.
--- La app la llama al abrir; un entrenador avanza a todos, un socio solo a sí mismo.
+-- Cambia de rutina a los socios que completaron su bloque. Devuelve cuántos cambiaron.
+-- La app la llama al abrir y al guardar un entrenamiento; un entrenador avanza a
+-- todos, un socio solo a sí mismo.
 create or replace function public.advance_routines() returns int
   language plpgsql security definer set search_path = public as
 $$
 declare
   m record;
   r public.routines;
-  today date := app.gym_now()::date;
-  rid uuid;
-  prev uuid;
-  start date;
-  steps int;
+  per_week int;
+  done int;
   changed int := 0;
 begin
   for m in
     select id, routine_id, routine_started from public.members
-     where routine_id is not null and routine_started is not null
+     where routine_id is not null
        and (app.is_trainer() or id = app.current_member_id())
   loop
-    rid := m.routine_id;
-    start := m.routine_started;
-    prev := null;
-    steps := 0;
-    loop
-      select * into r from public.routines where id = rid;
-      exit when r.id is null or r.block_weeks is null or r.next_routine_id is null or steps >= 12;
-      exit when start + r.block_weeks * 7 > today;
-      prev := rid;
-      rid := r.next_routine_id;
-      start := start + r.block_weeks * 7;
-      steps := steps + 1;
-    end loop;
-    if steps > 0 then
-      update public.members set routine_id = rid, routine_started = start, prev_routine_id = prev where id = m.id;
+    select * into r from public.routines where id = m.routine_id;
+    continue when r.block_weeks is null or r.next_routine_id is null;
+    per_week := greatest(1, coalesce(jsonb_array_length(nullif(r.sessions, '[]'::jsonb)), r.days, 1));
+    select count(*) into done from public.workout_sessions s
+     where s.member_id = m.id
+       and (s.routine_id = r.id or (s.routine_id is null and s.routine_name = r.name))
+       and (m.routine_started is null or s.date >= m.routine_started);
+    if done >= r.block_weeks * per_week then
+      update public.members
+         set routine_id = r.next_routine_id, routine_started = app.gym_now()::date, prev_routine_id = r.id
+       where id = m.id;
       changed := changed + 1;
     end if;
   end loop;

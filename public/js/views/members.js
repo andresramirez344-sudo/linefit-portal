@@ -1,5 +1,5 @@
 // Socios: lista, ficha, alta y edición.
-import { $, esc, uid, initials, plural, compressImage, isEmail, toast, dateISO, prettyDate } from "../util.js";
+import { $, esc, uid, initials, plural, compressImage, isEmail, toast, dateISO } from "../util.js";
 import { state, ctx, save, isCloud } from "../store.js";
 import {
   visibleMembers,
@@ -49,7 +49,7 @@ function render() {
             '<button class="member-row" data-act="member-profile" data-id="' + esc(m.id) + '">' + avatarHtml(m) +
             '<span class="member-info"><b>' + esc(m.name) + '</b><small class="' + (due || !m.active ? "pending" : "") +
             '">● ' + label + linked + "</small>" +
-            (block ? '<small class="member-block">◫ Semana ' + block.week + " de " + block.weeks + " · " + esc(block.routine.name) + "</small>" : "") +
+            (block ? '<small class="member-block">◫ Semana ' + block.week + " de " + block.weeks + " · " + block.done + "/" + block.target + " entrenamientos</small>" : "") +
             '</span><span class="member-chevron" aria-hidden="true">›</span></button>'
           );
         })
@@ -77,7 +77,7 @@ function profileModal(m) {
       (isCloud() ? row("Cuenta", m.userId ? "Vinculada" : "Aún no crea su cuenta") : "") +
       row("Entrenador", esc(coach?.name || "Sin entrenador")) +
       row("Rutina", esc(r?.name || "Sin rutina asignada")) +
-      (block ? row("Bloque", "Semana " + block.week + " de " + block.weeks + (block.next ? " · pasa a " + esc(block.next.name) + " el " + esc(prettyDate(block.endsOn, { day: "numeric", month: "short" })) : "")) : "") +
+      (block ? row("Bloque", "Semana " + block.week + " de " + block.weeks + " · " + block.done + "/" + block.target + " entrenamientos" + (block.next ? " · luego " + esc(block.next.name) : "")) : "") +
       row("Entrenamientos", logs.length + (logs[0] ? " · último " + esc(logs[0].date) : "")) +
       row("Último InBody", ev ? Number(ev.weight).toFixed(1) + " kg · " + Number(ev.fat).toFixed(1) + "% grasa" : "Sin evaluación") +
       "</div>" +

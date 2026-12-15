@@ -6683,3 +6683,9 @@ textarea {
   font-size: 16px;
   padding: 2px 4px;
 }
+.member-workout-next {
+  display: block;
+  margin-top: 2px;
+  color: #8f8f8f;
+  font-weight: 500;
+}

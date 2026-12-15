@@ -1,6 +1,6 @@
 // Rutinas: plantillas del entrenador y vista guiada "Mi entrenamiento" del socio (con registro de series).
 import { $, esc, uid, plural, toast, dateISO, prettyDate } from "../util.js";
-import { state, save, saveMany, remove, prefs, savePrefs } from "../store.js";
+import { state, save, saveMany, remove, prefs, savePrefs, advanceRoutines } from "../store.js";
 import {
   isMember,
   currentMember,
@@ -157,7 +157,8 @@ function blockPill(m, r) {
   return (
     '<p class="member-workout-block"><span aria-hidden="true">◫</span> ' + esc(r.blockName || "Bloque") + " · <b>" + esc(blockRange(r)) + "</b></p>" +
     (b
-      ? '<p class="member-workout-week">Semana ' + b.week + " de " + b.weeks + (b.next ? " · luego " + esc(b.next.name.replace(/ · \d+ días?$/, "")) : "") + "</p>"
+      ? '<p class="member-workout-week">Semana ' + b.week + " de " + b.weeks + " · " + b.done + " de " + b.target + " entrenamientos" +
+        (b.next ? '<span class="member-workout-next">Al completarlos pasas a ' + esc(b.next.name.replace(/ · \d+ días?$/, "")) + "</span>" : "") + "</p>"
       : "")
   );
 }
@@ -294,6 +295,7 @@ async function saveMemberSession(button) {
   const ok = await save("sessions", {
     id: uid(),
     memberId: m.id,
+    routineId: r.id,
     routineName: r.name,
     dayName: day?.name || "",
     date: dateISO(),
@@ -307,10 +309,17 @@ async function saveMemberSession(button) {
   button.disabled = false;
   if (!ok) return;
   const rewards = await rewardSession();
+  const moved = await advanceRoutines();
   sessionStartedAt = Date.now();
   savedCount++;
+  if (moved) memberDay = 0;
   rerender();
-  toast("Sesión guardada" + (rewards.length ? " · " + rewards.join(" ") + " Fitcoins" : "") + " 💪");
+  if (moved) window.scrollTo({ top: 0, behavior: "smooth" });
+  toast(
+    moved
+      ? "¡Bloque completado! Tu nueva rutina ya está lista 🎉"
+      : "Sesión guardada" + (rewards.length ? " · " + rewards.join(" ") + " Fitcoins" : "") + " 💪",
+  );
 }
 
 /** Estado de cada contador de descanso en marcha o en pausa. */
@@ -408,12 +417,12 @@ function progressionFields(record) {
     field("Semanas máximas", '<input id="f-block-weeks" type="number" min="1" max="52" value="' + esc(record?.blockWeeks ?? "") + '" placeholder="6">') +
     "</div>" +
     field(
-      "Al cumplir las semanas máximas, pasar a",
+      "Al completar las semanas máximas, pasar a",
       '<select id="f-next"><option value="">No cambiar automáticamente</option>' +
         others.map((r) => '<option value="' + esc(r.id) + '"' + (r.id === record?.nextRoutineId ? " selected" : "") + ">" + esc(r.name) + "</option>").join("") +
         "</select>",
     ) +
-    '<p class="field-hint">El cambio es automático: al cumplir las semanas, el socio ve su nueva rutina al abrir la app.</p></fieldset>'
+    '<p class="field-hint">Cuenta los entrenamientos que registra el socio: semanas máximas × días por semana (6 × 3 = 18). Al guardar el último, pasa solo a la rutina siguiente.</p></fieldset>'
   );
 }
 

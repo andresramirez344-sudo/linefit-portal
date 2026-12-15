@@ -53,6 +53,16 @@ export function demoData() {
     exercises: sessions[0].exercises,
     createdAt: month(2026, 1),
   });
+  // Valentina (m4) ya registró los 18 entrenamientos de su bloque de adaptación (6 semanas × 3 días).
+  const blockLog = (memberId) =>
+    Array.from({ length: 18 }, (_, k) => {
+      const ago = 44 - Math.floor(k / 3) * 7 - (k % 3) * 2;
+      return {
+        id: "s-" + memberId + "-" + (k + 1), memberId, routineId: "r1", routineName: "Full body inicial · 3 días",
+        dayName: "Día " + ((k % 3) + 1) + " · Full body", date: daysAgoISO(ago), duration: 45, completed: 5, total: 5, notes: "",
+        exercises: [], createdAt: now - ago * DAY,
+      };
+    });
   return {
     trainers: [
       { id: "t1", name: "Andrés Ramírez", email: "andres@linefit.cl", specialty: "Preparación física", isAdmin: true },
@@ -96,20 +106,21 @@ export function demoData() {
     ],
     sessions: [
       {
-        id: "s1", memberId: "m1", routineName: "Full body inicial · 3 días", dayName: "Día 1 · Full body", date: daysAgoISO(3), duration: 45, completed: 3, total: 5, notes: "",
+        id: "s1", memberId: "m1", routineId: "r1", routineName: "Full body inicial · 3 días", dayName: "Día 1 · Full body", date: daysAgoISO(3), duration: 45, completed: 3, total: 5, notes: "",
         exercises: [{ name: "Prensa", done: true, sets: [{ kg: 80, reps: 12, rpe: 7 }, { kg: 85, reps: 10, rpe: 8 }, { kg: 85, reps: 9, rpe: 9 }] }],
         createdAt: now - 3 * DAY,
       },
       {
-        id: "s2", memberId: "m1", routineName: "Full body inicial · 3 días", dayName: "Día 2 · Full body", date: daysAgoISO(1), duration: 48, completed: 4, total: 5, notes: "",
+        id: "s2", memberId: "m1", routineId: "r1", routineName: "Full body inicial · 3 días", dayName: "Día 2 · Full body", date: daysAgoISO(1), duration: 48, completed: 4, total: 5, notes: "",
         exercises: [{ name: "Sentadilla goblet", done: true, sets: [{ kg: 16, reps: 12, rpe: 7 }, { kg: 18, reps: 10, rpe: 8 }, { kg: 18, reps: 10, rpe: 8 }] }],
         createdAt: now - 1 * DAY,
       },
       {
-        id: "s3", memberId: "m2", routineName: "Full body práctico · 2 días", dayName: "Día 1 · Full body", date: daysAgoISO(2), duration: 50, completed: 5, total: 5, notes: "",
+        id: "s3", memberId: "m2", routineId: "r2", routineName: "Full body práctico · 2 días", dayName: "Día 1 · Full body", date: daysAgoISO(2), duration: 50, completed: 5, total: 5, notes: "",
         exercises: [{ name: "Prensa", done: true, sets: [{ kg: 120, reps: 10, rpe: 8 }, { kg: 120, reps: 9, rpe: 8 }, { kg: 120, reps: 8, rpe: 9 }] }],
         createdAt: now - 2 * DAY,
       },
+      ...blockLog("m4"),
     ],
     evaluations: [
       { id: "e1", memberId: "m1", date: "2026-10-01", weight: 66.0, fat: 19.7, muscle: 26.1, visceral: 8, waist: 80, note: "" },

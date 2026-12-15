@@ -183,6 +183,8 @@ function addRoutineBlocks(data) {
     const s = seed.members.find((x) => x.id === m.id);
     if (s && m.routineId === s.routineId) m.routineStarted = s.routineStarted;
   }
+  if ((data.members || []).some((m) => m.id === "m4"))
+    data.sessions = [...(data.sessions || []), ...seed.sessions.filter((x) => x.id.startsWith("s-m4-"))];
 }
 
 /** Modo demostración: cambia de rutina a quien ya cumplió su bloque. */
@@ -196,6 +198,22 @@ function advanceDemoRoutines() {
     }
   }
   if (changed) persistLocal();
+  return changed;
+}
+
+/**
+ * Cambia de rutina a quien completó su bloque. Se llama al abrir la app y
+ * después de guardar un entrenamiento. Devuelve cuántos socios cambiaron.
+ */
+export async function advanceRoutines() {
+  if (!isCloud()) return advanceDemoRoutines();
+  const { data, error } = await sb.rpc("advance_routines");
+  if (error) {
+    console.warn("advance_routines:", error.message);
+    return 0;
+  }
+  if (data > 0) await loadCloud();
+  return data || 0;
 }
 
 function persistLocal() {

@@ -1,6 +1,6 @@
 // Registro de un entrenamiento: series, cargas, repeticiones y esfuerzo.
 import { $, esc, uid, dateISO, plural, toast, weekStartISO } from "../util.js";
-import { state, ctx, save } from "../store.js";
+import { state, ctx, save, advanceRoutines } from "../store.js";
 import {
   isMember,
   visibleMembers,
@@ -175,6 +175,7 @@ async function finishTraining() {
   const session = {
     id: uid(),
     memberId: m.id,
+    routineId: r?.id || null,
     routineName: r?.name || "Entrenamiento libre",
     dayName: day?.name || "",
     date: dateISO(),
@@ -191,11 +192,16 @@ async function finishTraining() {
   button.disabled = false;
   if (!ok) return;
   const rewards = isMember() ? await rewardSession() : [];
+  const moved = await advanceRoutines();
   $("notes").value = "";
   renderedKey = "";
   startedAt = Date.now();
   rerender();
-  toast("Sesión guardada" + (rewards.length ? " · " + rewards.join(" ") + " Fitcoins" : ""));
+  toast(
+    moved
+      ? "Sesión guardada · " + m.name + " completó su bloque y pasa a " + (routineById(memberById(m.id)?.routineId)?.name || "su nueva rutina")
+      : "Sesión guardada" + (rewards.length ? " · " + rewards.join(" ") + " Fitcoins" : ""),
+  );
 }
 
 function detailModal(s) {

@@ -104,50 +104,49 @@ export const myUpcomingClasses = () =>
 
 // --- Progresión de rutinas ----------------------------------------------------
 
-const DAY_MS = 86400000;
-const isoToTime = (iso) => new Date(iso + "T12:00:00").getTime();
-const addDaysISO = (iso, n) => dateISO(new Date(isoToTime(iso) + n * DAY_MS));
-
 /** Texto de duración del bloque: "4–6 semanas" o "6 semanas". */
 export const blockRange = (r) =>
   !r?.blockWeeks
     ? ""
     : (r.blockMinWeeks && r.blockMinWeeks < r.blockWeeks ? r.blockMinWeeks + "–" : "") + r.blockWeeks + (r.blockWeeks === 1 ? " semana" : " semanas");
 
-/** En qué semana del bloque va el socio, cuándo termina y qué rutina sigue. */
+/** Entrenamientos que el socio registró con esta rutina desde que se le asignó. */
+export const blockSessions = (m, r) =>
+  state.sessions.filter(
+    (s) =>
+      s.memberId === m.id &&
+      (s.routineId ? s.routineId === r.id : s.routineName === r.name) &&
+      (!m.routineStarted || s.date >= m.routineStarted),
+  ).length;
+
+/**
+ * Avance del bloque según los entrenamientos registrados: el bloque se
+ * completa con (semanas máximas × días por semana) entrenamientos.
+ */
 export function routineBlock(m) {
   const r = routineById(m?.routineId);
-  if (!r?.blockWeeks || !m.routineStarted) return null;
-  const days = Math.floor((isoToTime(dateISO()) - isoToTime(m.routineStarted)) / DAY_MS);
+  if (!r?.blockWeeks) return null;
+  const perWeek = Math.max(1, routineDays(r).length);
+  const target = r.blockWeeks * perWeek;
+  const done = Math.min(target, blockSessions(m, r));
   return {
     routine: r,
-    week: Math.min(r.blockWeeks, Math.max(1, Math.floor(days / 7) + 1)),
+    done,
+    target,
+    perWeek,
+    week: Math.min(r.blockWeeks, Math.floor(done / perWeek) + 1),
     weeks: r.blockWeeks,
-    endsOn: addDaysISO(m.routineStarted, r.blockWeeks * 7),
+    left: target - done,
     next: routineById(r.nextRoutineId) || null,
   };
 }
 
 /**
- * Si el socio ya cumplió el bloque de su rutina, devuelve a qué rutina pasa
- * (siguiendo la cadena si cumplió varios bloques). Misma regla que
- * public.advance_routines() en la base de datos.
+ * Si el socio ya registró todos los entrenamientos de su bloque, devuelve a qué
+ * rutina pasa. Misma regla que public.advance_routines() en la base de datos.
  */
-export function dueRoutineChange(m, today = dateISO()) {
-  let id = m.routineId;
-  let start = m.routineStarted;
-  let prev = null;
-  let steps = 0;
-  if (!id || !start) return null;
-  for (;;) {
-    const r = routineById(id);
-    if (!r?.blockWeeks || !routineById(r.nextRoutineId) || steps >= 12) break;
-    const end = addDaysISO(start, r.blockWeeks * 7);
-    if (end > today) break;
-    prev = id;
-    id = r.nextRoutineId;
-    start = end;
-    steps++;
-  }
-  return steps ? { routineId: id, routineStarted: start, prevRoutineId: prev } : null;
+export function dueRoutineChange(m) {
+  const b = routineBlock(m);
+  if (!b?.next || b.left > 0) return null;
+  return { routineId: b.next.id, routineStarted: dateISO(), prevRoutineId: b.routine.id };
 }
