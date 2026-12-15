@@ -3668,7 +3668,11 @@ body {
   background-repeat: no-repeat;
 }
 .stats > .stat:nth-child(1) {
-  --card-photo: url("../assets/img/card-members.jpg");
+  --card-photo: url("../assets/img/card-socios.jpg");
+  background-position:
+    center,
+    center,
+    18% 30%;
 }
 .stats > .stat:nth-child(2) {
   --card-photo: url("../assets/img/card-routines.jpg");
