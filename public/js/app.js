@@ -35,6 +35,8 @@ export let currentPage = "inicio";
 export function go(page, { push = true } = {}) {
   if (!PAGE_NAMES[page]) page = "inicio";
   if (isMember() && TRAINER_ONLY_PAGES.includes(page)) page = "inicio";
+  // El socio registra sus series dentro de "Mi entrenamiento" (página de rutinas).
+  if (isMember() && page === "entrenamiento") page = "rutinas";
   currentPage = page;
   document.querySelectorAll(".section").forEach((x) => x.classList.toggle("active", x.id === "page-" + page));
   document.querySelectorAll("#nav [data-page]").forEach((x) => x.classList.toggle("active", x.dataset.page === page));
@@ -45,10 +47,12 @@ export function go(page, { push = true } = {}) {
     if (on) x.setAttribute("aria-current", "page");
     else x.removeAttribute("aria-current");
   });
-  $("crumb").textContent = PAGE_NAMES[page];
-  document.title = PAGE_NAMES[page] + " · Linefit";
+  const name = isMember() && page === "rutinas" ? "Mi entrenamiento" : PAGE_NAMES[page];
+  $("crumb").textContent = name;
+  document.title = name + " · Linefit";
   $("sidebar").classList.remove("open");
   if (push && location.hash !== "#/" + page) history.pushState(null, "", "#/" + page);
+  else if (!push && location.hash.startsWith("#/") && location.hash !== "#/" + page) history.replaceState(null, "", "#/" + page);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -75,7 +79,7 @@ export function applyRole() {
   document.querySelectorAll(".member-only").forEach((el) => el.classList.toggle("hidden", !isMember()));
   document.querySelectorAll(".demo-only").forEach((el) => el.classList.toggle("hidden", isCloud()));
   document.querySelectorAll('[data-page="rutinas"]').forEach((b) => {
-    b.lastChild.textContent = isMember() ? "Mi rutina" : "Entrenar";
+    b.lastChild.textContent = isMember() ? "Mi entrenamiento" : "Entrenar";
   });
   const logoutLabel = isCloud() ? "Cerrar sesión" : "Restablecer datos de demostración";
   $("logout").title = logoutLabel;
@@ -87,6 +91,7 @@ export function applyRole() {
 
   if (!isCloud()) renderDemoSwitcher();
   if (isMember() && TRAINER_ONLY_PAGES.includes(currentPage)) go("inicio");
+  if (isMember() && currentPage === "entrenamiento") go("rutinas");
 }
 
 function renderDemoSwitcher() {

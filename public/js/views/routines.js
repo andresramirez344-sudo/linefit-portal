@@ -1,5 +1,5 @@
-// Rutinas: plantillas del entrenador y vista guiada "Mi rutina" del socio.
-import { $, esc, uid, plural, toast } from "../util.js";
+// Rutinas: plantillas del entrenador y vista guiada "Mi entrenamiento" del socio (con registro de series).
+import { $, esc, uid, plural, toast, dateISO } from "../util.js";
 import { state, save, saveMany, remove } from "../store.js";
 import {
   isMember,
@@ -11,9 +11,9 @@ import {
   lastSetsFor,
   visibleMembers,
 } from "../data.js";
-import { actions, registerView, rerender, go } from "../app.js";
+import { actions, registerView, rerender } from "../app.js";
 import { openModal, field, invalid } from "../modal.js";
-import { startTrainingFor } from "./training.js";
+import { rewardSession } from "./training.js";
 
 // Día de la rutina que el socio está viendo.
 
@@ -69,6 +69,10 @@ const PRESCRIPTION =
 
 let memberDay = 0;
 let memberDayRoutine = null;
+let sessionStartedAt = Date.now();
+/** Clave de lo dibujado y sesiones guardadas, para redibujar solo cuando hace falta. */
+let renderedKey = "";
+let savedCount = 0;
 const restTimers = new Set();
 
 function renderTrainerGrid() {
@@ -119,10 +123,8 @@ function renderTrainerGrid() {
 }
 
 function renderMemberRoutine() {
-  for (const t of restTimers) clearInterval(t);
-  restTimers.clear();
-  $("routine-title").textContent = "Mi rutina";
-  $("routine-description").textContent = "Tu planificación asignada por tu entrenador.";
+  $("routine-title").textContent = "Mi entrenamiento";
+  $("routine-description").textContent = "Tu rutina del día: sigue cada ejercicio, anota tus series y guarda la sesión.";
   const holder = $("member-routine-view");
   holder.classList.remove("hidden");
   const m = currentMember();
@@ -139,6 +141,12 @@ function renderMemberRoutine() {
   const days = routineDays(r);
   if (memberDay >= days.length) memberDay = 0;
   const day = days[memberDay];
+  // Si nada de la rutina cambió, no se redibuja: así no se borra lo que el socio está anotando.
+  const key = [m.id, r.id, memberDay, JSON.stringify(day), savedCount].join("|");
+  if (key === renderedKey && holder.querySelector(".member-exercise-list")) return;
+  renderedKey = key;
+  for (const t of restTimers) clearInterval(t);
+  restTimers.clear();
   const title = day.name.replace(/^Día \d+ · /i, "") || day.name;
   holder.innerHTML =
     '<div class="member-workout-hero"><div class="member-workout-main"><span class="member-workout-kicker">Sesión ' + (memberDay + 1) + " de " + days.length +
@@ -167,13 +175,72 @@ function renderMemberRoutine() {
           '<aside class="member-coach-tip"><b>💡 TIP DEL ENTRENADOR</b><p>Controla el movimiento y mantén una técnica estable en cada repetición.</p></aside></div>' +
           '<div class="member-approach"><b>♨ &nbsp; CALENTAMIENTO (APROXIMACIÓN)</b><span>1 × 10 reps · carga ligera</span></div>' +
           PRESCRIPTION +
-          '<div class="member-exercise-tools"><button data-act="routine-last-time">◷ &nbsp; Última vez</button><button data-act="routine-log">✎ &nbsp; Registrar mis series</button></div>' +
-          '<p class="member-last-result hidden"></p>' +
+          setsBlock(x) +
           '<button class="member-mark-done" data-act="routine-done">✓ &nbsp; Marcar ejercicio terminado</button>' +
           '<button class="member-skip" data-act="routine-skip">⊘ &nbsp; Omitir ejercicio</button></div></article>',
       )
       .join("") +
-    '</div><div class="member-routine-foot"><span>¿Listo para guardar tu sesión?</span><button class="btn" data-act="routine-log">Registrar entrenamiento →</button></div>';
+    '</div><div class="member-routine-foot"><span>¿Terminaste? Guarda tu sesión y suma Fitcoins.</span><button class="btn" data-act="routine-save">Guardar sesión</button></div>';
+}
+
+/** Tabla para anotar kilos, repeticiones y RPE de cada serie, con la última vez como guía. */
+function setsBlock(name) {
+  const last = lastSetsFor(currentMember()?.id, name);
+  const ph = (n, k, fallback) => esc(last?.sets?.[n]?.[k] ?? fallback);
+  return (
+    '<div class="member-log"><div class="member-log-head"><b>✎ &nbsp;Registra tus series</b><button type="button" data-act="routine-last-time">◷ Última vez</button></div>' +
+    '<p class="member-last-result hidden"></p>' +
+    '<div class="sets-table"><div class="sets-head"><span>Serie</span><span>Kg</span><span>Reps</span><span>RPE</span></div>' +
+    [0, 1, 2]
+      .map(
+        (n) =>
+          '<div class="set-row"><span>' + (n + 1) +
+          '</span><input type="number" inputmode="decimal" min="0" step="0.5" data-k="kg" placeholder="' + ph(n, "kg", "kg") +
+          '" aria-label="' + esc(name) + ", serie " + (n + 1) + ': kilos"><input type="number" inputmode="numeric" min="0" data-k="reps" placeholder="' +
+          ph(n, "reps", "reps") + '" aria-label="' + esc(name) + ", serie " + (n + 1) + ': repeticiones"><input type="number" inputmode="numeric" min="1" max="10" data-k="rpe" placeholder="' +
+          ph(n, "rpe", RPE_RANGE.join("–")) + '" aria-label="' + esc(name) + ", serie " + (n + 1) + ': esfuerzo de 1 a 10"></div>',
+      )
+      .join("") +
+    "</div></div>"
+  );
+}
+
+/** Guarda la sesión del socio con lo anotado en cada ejercicio. */
+async function saveMemberSession(button) {
+  const m = currentMember();
+  const r = m && routineById(m.routineId);
+  if (!r) return;
+  const day = routineDays(r)[memberDay];
+  const exercises = [...document.querySelectorAll(".member-routine-exercise")].map((item) => {
+    const sets = [...item.querySelectorAll(".set-row")]
+      .map((row) => Object.fromEntries([...row.querySelectorAll("input")].map((i) => [i.dataset.k, i.value === "" ? null : Number(i.value)])))
+      .filter((x) => x.kg !== null || x.reps !== null || x.rpe !== null);
+    const skipped = item.classList.contains("is-skipped");
+    return { name: item.dataset.exercise, done: !skipped && (item.classList.contains("is-done") || sets.length > 0), sets };
+  });
+  const completed = exercises.filter((x) => x.done).length;
+  if (!completed) return toast("Anota tus series o marca al menos un ejercicio como terminado");
+  button.disabled = true;
+  const ok = await save("sessions", {
+    id: uid(),
+    memberId: m.id,
+    routineName: r.name,
+    dayName: day?.name || "",
+    date: dateISO(),
+    duration: Math.min(240, Math.max(1, Math.round((Date.now() - sessionStartedAt) / 60000))),
+    completed,
+    total: exercises.length,
+    notes: "",
+    exercises,
+    createdAt: Date.now(),
+  });
+  button.disabled = false;
+  if (!ok) return;
+  const rewards = await rewardSession();
+  sessionStartedAt = Date.now();
+  savedCount++;
+  rerender();
+  toast("Sesión guardada" + (rewards.length ? " · " + rewards.join(" ") + " Fitcoins" : "") + " 💪");
 }
 
 function updateMemberProgress() {
@@ -308,6 +375,7 @@ export function initRoutines() {
     },
     "routine-day": (b, i) => {
       memberDay = Number(i) || 0;
+      sessionStartedAt = Date.now();
       render();
     },
     "routine-next-day": () => {
@@ -343,10 +411,7 @@ export function initRoutines() {
         : "Todavía no registras este ejercicio.";
       out.classList.remove("hidden");
     },
-    "routine-log": () => {
-      startTrainingFor(currentMember()?.id, memberDay);
-      go("entrenamiento");
-    },
+    "routine-save": (b) => saveMemberSession(b),
     "routine-rest": (b) => {
       if (b.disabled) return;
       let left = 150;

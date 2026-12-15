@@ -140,7 +140,7 @@ function render() {
 }
 
 /** Da Fitcoins al socio por entrenar y, si corresponde, el bono semanal. */
-async function rewardSession() {
+export async function rewardSession() {
   const rewards = [];
   const add = async (kind, date) => {
     const rule = COIN_RULES[kind];

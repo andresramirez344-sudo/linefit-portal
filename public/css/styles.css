@@ -6138,3 +6138,84 @@ textarea {
 .member-progress-ring.is-complete .ring-fill {
   stroke: #32c579;
 }
+
+/* Mi entrenamiento: registro de series dentro de cada ejercicio */
+.member-log {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #2f2f2f;
+  border-radius: 14px;
+  background: #151515;
+}
+.member-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.member-log-head b {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.member-log-head button {
+  border: 1px solid #393939;
+  border-radius: 999px;
+  background: #202020;
+  color: #ddd;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 11px;
+}
+.member-log .member-last-result {
+  margin: 8px 0 0;
+}
+.member-log .sets-table {
+  width: 100%;
+  margin: 8px 0 0;
+}
+.member-log .sets-head,
+.member-log .set-row {
+  grid-template-columns: 34px repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.member-log .set-row > span {
+  font-weight: 800;
+  color: #bbb;
+}
+.member-log .set-row input {
+  min-height: 42px;
+  padding: 8px 3px;
+  border-color: #353535;
+  border-radius: 10px;
+  background: #0d0d0d;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+.member-log .set-row input::placeholder {
+  color: #5d5d5d;
+  font-weight: 600;
+}
+.member-log .set-row input:focus {
+  outline: none;
+  border-color: var(--red, #ed2634);
+  box-shadow: 0 0 0 3px color-mix(in srgb, #ed2634 25%, transparent);
+}
+.member-log .set-row input[data-k="rpe"]:not(:placeholder-shown) {
+  border-color: color-mix(in srgb, var(--rpe-medio, #f5a524) 55%, #353535);
+}
+/* "Mi entrenamiento" en una sola línea en la barra inferior del celular */
+@media (max-width: 720px) {
+  .bottomnav button {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: nowrap;
+    padding-inline: 0;
+  }
+  body.member-mode .bottomnav button[data-page="rutinas"] {
+    flex-grow: 1.7;
+  }
+}
